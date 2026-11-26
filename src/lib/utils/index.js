@@ -101,6 +101,180 @@ export function buildWordSlug(id) {
 }
 
 /**
+ * Sort articles by publication date, newest first, with title as a tiebreaker
+ * @template {{ data: { publishedAt: Date, title: string } }} T
+ * @param {T[]} articles - Articles to sort
+ * @returns {T[]} A sorted copy of the articles
+ */
+export function sortArticlesByDate(articles) {
+  return [...articles].sort(
+    (first, second) =>
+      second.data.publishedAt.getTime() - first.data.publishedAt.getTime() ||
+      first.data.title.localeCompare(second.data.title),
+  );
+}
+
+/**
+ * Format an article publication date in UTC
+ * @param {Date} date - Publication date
+ * @returns {string} Formatted publication date
+ */
+export function formatArticleDate(date) {
+  return new Intl.DateTimeFormat("en", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+const ARTICLE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Check whether a value is a valid HTTP or HTTPS URL
+ * @param {unknown} value - URL to validate
+ * @returns {boolean} Whether the value is an HTTP or HTTPS URL
+ */
+function isHttpUrl(value) {
+  if (typeof value !== "string") return false;
+
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Generate a filename-safe article slug from a title
+ * @param {string} title - Article title
+ * @returns {string} Lowercase, hyphen-separated slug
+ */
+export function slugifyArticleTitle(title) {
+  return title
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/**
+ * Validate article draft metadata and content
+ * @param {any} article - Article draft to validate
+ * @returns {Record<string, string>} Validation messages keyed by field
+ */
+export function getArticleDraftErrors(article) {
+  if (!article || typeof article !== "object" || Array.isArray(article)) {
+    return { article: "Article metadata must be an object." };
+  }
+
+  const errors = {};
+
+  if (typeof article.title !== "string" || !article.title.trim()) {
+    errors.title = "Enter an article title.";
+  } else if (article.title.trim().length > 150) {
+    errors.title = "Article titles must be 150 characters or fewer.";
+  }
+
+  if (
+    typeof article.slug !== "string" ||
+    !ARTICLE_SLUG_PATTERN.test(article.slug) ||
+    article.slug.length > 100
+  ) {
+    errors.slug = "Use a lowercase, hyphen-separated URL slug.";
+  }
+
+  if (typeof article.description !== "string" || !article.description.trim()) {
+    errors.description = "Enter an article description.";
+  } else if (article.description.trim().length > 320) {
+    errors.description = "Descriptions must be 320 characters or fewer.";
+  }
+
+  if (
+    typeof article.publishedAt !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(article.publishedAt) ||
+    Number.isNaN(Date.parse(`${article.publishedAt}T00:00:00.000Z`)) ||
+    new Date(`${article.publishedAt}T00:00:00.000Z`)
+      .toISOString()
+      .slice(0, 10) !== article.publishedAt
+  ) {
+    errors.publishedAt = "Choose a valid publication date.";
+  }
+
+  const author = article.author ?? {};
+  if (
+    !(typeof author.name === "string" && author.name.trim()) &&
+    !(
+      typeof author.github === "string" && /^[a-zA-Z0-9-]+$/.test(author.github)
+    )
+  ) {
+    errors.author = "Provide an author name or GitHub username.";
+  }
+  if (
+    (author.name != null && typeof author.name !== "string") ||
+    (author.github != null &&
+      (typeof author.github !== "string" ||
+        (author.github !== "" && !/^[a-zA-Z0-9-]+$/.test(author.github))))
+  ) {
+    errors.author = "Enter a valid author name and GitHub username.";
+  }
+  if (author.url != null && author.url !== "" && !isHttpUrl(author.url)) {
+    errors.authorUrl = "Author links must use http or https.";
+  }
+
+  const cover = article.cover ?? {};
+  if (!isHttpUrl(cover.url)) {
+    errors.coverUrl = "Provide an http or https cover image URL.";
+  }
+  if (typeof cover.alt !== "string" || !cover.alt.trim()) {
+    errors.coverAlt =
+      "Describe the cover image for readers using assistive technology.";
+  } else if (cover.alt.trim().length > 300) {
+    errors.coverAlt =
+      "Cover image descriptions must be 300 characters or fewer.";
+  }
+
+  if (
+    !Array.isArray(article.tags) ||
+    article.tags.some((tag) => typeof tag !== "string" || !tag.trim())
+  ) {
+    errors.tags = "Tags must be a list of non-empty strings.";
+  }
+  if (
+    !Array.isArray(article.relatedWords) ||
+    article.relatedWords.some(
+      (slug) => typeof slug !== "string" || !ARTICLE_SLUG_PATTERN.test(slug),
+    )
+  ) {
+    errors.relatedWords = "Related words must use valid dictionary slugs.";
+  }
+
+  if (typeof article.content !== "string" || !article.content.trim()) {
+    errors.content = "Write the article body before submitting.";
+  } else if (article.content.length > 100_000) {
+    errors.content = "Article content must be 100,000 characters or fewer.";
+  }
+
+  return errors;
+}
+
+/**
+ * Build the content-repository path for an article slug
+ * @param {string} slug - Filename-safe article slug
+ * @returns {string} Article MDX path
+ * @throws {TypeError} If the slug is invalid
+ */
+export function getArticleFilePath(slug) {
+  if (typeof slug !== "string" || !ARTICLE_SLUG_PATTERN.test(slug)) {
+    throw new TypeError("Article slug is invalid.");
+  }
+
+  return `articles/${slug}.mdx`;
+}
+
+/**
  * Get a plain-text excerpt from the first non-code paragraph of Markdown
  * @param {string} body
  * @returns {string}
@@ -258,6 +432,136 @@ export function toggleMarkdownListPrefix(value, start, end, prefix) {
     start: mapListSelectionPosition(start, edits),
     end: mapListSelectionPosition(end, edits),
   };
+}
+
+/**
+ * Toggle a heading or blockquote prefix on the selected Markdown lines
+ * @param {string} value
+ * @param {number} start
+ * @param {number} end
+ * @param {"## " | "> "} prefix
+ * @returns {{ value: string, start: number, end: number }}
+ */
+export function toggleMarkdownBlockPrefix(value, start, end, prefix) {
+  const firstLineStart = value.lastIndexOf("\n", start - 1) + 1;
+  const lastLineStart =
+    start === end ? firstLineStart : value.lastIndexOf("\n", end - 2) + 1;
+  const lineStarts = [firstLineStart];
+  let lineStart = firstLineStart;
+
+  while (lineStart < lastLineStart) {
+    const newlineIndex = value.indexOf("\n", lineStart);
+    if (newlineIndex === -1) break;
+
+    lineStart = newlineIndex + 1;
+    lineStarts.push(lineStart);
+  }
+
+  const isHeading = prefix.startsWith("#");
+  const prefixPattern = isHeading ? /^#{1,6}[ \t]+/ : /^>[ \t]?/;
+  const edits = lineStarts.map((startIndex) => {
+    const lineEnd = value.indexOf("\n", startIndex);
+    const line = value.slice(
+      startIndex,
+      lineEnd === -1 ? value.length : lineEnd,
+    );
+    const indentation = line.match(/^[ \t]*/)[0];
+    const prefixStart = startIndex + indentation.length;
+    const existingPrefix = line
+      .slice(indentation.length)
+      .match(prefixPattern)?.[0];
+    const shouldRemove =
+      existingPrefix && (!isHeading || existingPrefix === prefix);
+
+    return {
+      start: prefixStart,
+      removeLength: existingPrefix?.length ?? 0,
+      insertText: shouldRemove ? "" : prefix,
+    };
+  });
+
+  let updatedValue = value;
+  for (const edit of [...edits].reverse()) {
+    updatedValue = `${updatedValue.slice(0, edit.start)}${edit.insertText}${updatedValue.slice(edit.start + edit.removeLength)}`;
+  }
+
+  return {
+    value: updatedValue,
+    start: mapListSelectionPosition(start, edits),
+    end: mapListSelectionPosition(end, edits),
+  };
+}
+
+/**
+ * Insert a Markdown link, rejecting executable or unsupported URL schemes
+ * @param {string} value
+ * @param {number} start
+ * @param {number} end
+ * @param {string} url
+ * @returns {{ value: string, start: number, end: number } | null}
+ */
+export function insertMarkdownLink(value, start, end, url) {
+  const trimmedUrl = url.trim();
+  const allowedUrl = /^(?:https?:\/\/|mailto:|tel:|\/|#|\.\/|\.\.\/)/i;
+  if (!allowedUrl.test(trimmedUrl)) return null;
+
+  const safeUrl = encodeURI(trimmedUrl)
+    .replaceAll("(", "%28")
+    .replaceAll(")", "%29");
+  const selectedText = value.slice(start, end);
+  const linkText = selectedText || "link text";
+  const escapedLinkText = linkText
+    .replaceAll("\\", "\\\\")
+    .replaceAll("[", "\\[")
+    .replaceAll("]", "\\]");
+  const replacement = `[${escapedLinkText}](${safeUrl})`;
+  const linkTextStart = start + 1;
+
+  return {
+    value: `${value.slice(0, start)}${replacement}${value.slice(end)}`,
+    start: linkTextStart,
+    end: linkTextStart + escapedLinkText.length,
+  };
+}
+
+/**
+ * Apply a Markdown toolbar action without depending on editor or contribution state
+ * @param {string} action
+ * @param {string} value
+ * @param {number} start
+ * @param {number} end
+ * @param {{ linkUrl?: string }} options
+ * @returns {{ value: string, start: number, end: number } | null}
+ */
+export function applyMarkdownEditorAction(
+  action,
+  value,
+  start,
+  end,
+  { linkUrl } = {},
+) {
+  switch (action) {
+    case "bold":
+      return toggleMarkdownWrap(value, start, end, "**");
+    case "italic":
+      return toggleMarkdownWrap(value, start, end, "_");
+    case "unordered-list":
+      return toggleMarkdownListPrefix(value, start, end, "- ");
+    case "ordered-list":
+      return toggleMarkdownListPrefix(value, start, end, "1. ");
+    case "inline-code":
+      return toggleMarkdownWrap(value, start, end, "`");
+    case "code-block":
+      return toggleMarkdownCodeBlock(value, start, end);
+    case "heading":
+      return toggleMarkdownBlockPrefix(value, start, end, "## ");
+    case "blockquote":
+      return toggleMarkdownBlockPrefix(value, start, end, "> ");
+    case "link":
+      return linkUrl ? insertMarkdownLink(value, start, end, linkUrl) : null;
+    default:
+      return null;
+  }
 }
 
 /**

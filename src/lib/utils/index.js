@@ -435,7 +435,7 @@ export function toggleEditorListPrefix(value, start, end, prefix) {
 }
 
 /**
- * Toggle a heading or blockquote prefix on the selected Markdown lines
+ * Cycle heading levels or toggle blockquote prefixes on selected Markdown lines
  * @param {string} value
  * @param {number} start
  * @param {number} end
@@ -470,13 +470,25 @@ export function toggleEditorBlockPrefix(value, start, end, prefix) {
     const existingPrefix = line
       .slice(indentation.length)
       .match(prefixPattern)?.[0];
-    const shouldRemove =
-      existingPrefix && (!isHeading || existingPrefix === prefix);
+    let insertText = prefix;
+    if (existingPrefix) {
+      if (!isHeading) {
+        insertText = "";
+      } else {
+        const headingLevel = existingPrefix.match(/^#+/)[0].length;
+        insertText =
+          headingLevel >= 2 && headingLevel < 4
+            ? `${"#".repeat(headingLevel + 1)} `
+            : headingLevel === 4
+              ? ""
+              : prefix;
+      }
+    }
 
     return {
       start: prefixStart,
       removeLength: existingPrefix?.length ?? 0,
-      insertText: shouldRemove ? "" : prefix,
+      insertText,
     };
   });
 

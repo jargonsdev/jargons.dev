@@ -6,8 +6,12 @@ import BaseLayout from "./base.astro";
 import { getCollection } from "astro:content";
 import Navbar from "../components/navbar.astro";
 import Search from "../components/islands/search.jsx";
-import { sortArticlesByDate } from "../lib/articles.js";
-import { buildWordSlug, getExcerpt, getKeywords } from "../lib/utils/index.js";
+import {
+  buildWordSlug,
+  getExcerpt,
+  getKeywords,
+  sortArticlesByDate,
+} from "../lib/utils/index.js";
 import JAIFollowUpChatWidget, {
   JAIFollowUpChatWidgetTrigger,
 } from "../../apps/jai/components/follow-up-chat.jsx";

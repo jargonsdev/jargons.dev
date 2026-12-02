@@ -1,0 +1,545 @@
+/**
+ * Article Editor Component System - Article Creation & Editing
+ * @exports ArticleEditor - Article editor with live preview and contribution handling
+ * @exports EditorActions - Detached fork readiness and submit controls
+ * @exports TogglePreview - Mobile preview toggle
+ */
+
+import { useEffect, useRef, useState } from "react";
+import { useStore } from "@nanostores/react";
+import useEditor from "../../lib/hooks/use-editor.js";
+import {
+  $isArticleSubmitLoading,
+  $isArticleSubmitted,
+  $togglePreview,
+  $forkSyncStatus,
+} from "../../lib/stores/editor.js";
+import {
+  getArticleDraftErrors,
+  slugifyArticleTitle,
+} from "../../lib/utils/index.js";
+import EditorComposer from "./editor/editor-composer.jsx";
+import EditorActionsBar from "./editor/editor-actions.jsx";
+import EditorPreview, { PreviewToggle } from "./editor/editor-preview.jsx";
+
+const ARTICLE_FORM_ID = "jargons.dev:article_editor";
+
+/**
+ * Fork readiness and detached submit controls
+ */
+export function EditorActions({ children = "Submit" }) {
+  const isSubmitLoading = useStore($isArticleSubmitLoading);
+  const isSubmitted = useStore($isArticleSubmitted);
+
+  return (
+    <EditorActionsBar
+      form={ARTICLE_FORM_ID}
+      isSubmissionValid
+      isSubmitLoading={isSubmitLoading}
+      isSubmitted={isSubmitted}
+    >
+      {children}
+    </EditorActionsBar>
+  );
+}
+
+/**
+ * Editor Preview Toggle Component
+ */
+export function TogglePreview() {
+  const isPreviewVisible = useStore($togglePreview);
+
+  return (
+    <PreviewToggle
+      checked={isPreviewVisible}
+      onChange={() => $togglePreview.set(!isPreviewVisible)}
+    />
+  );
+}
+
+function createArticleDraft(authorLogin, initialArticle = {}) {
+  return {
+    title: "",
+    slug: "",
+    description: "",
+    publishedAt: new Date().toISOString().slice(0, 10),
+    author: { github: authorLogin ?? "", name: "" },
+    cover: { url: "", alt: "" },
+    tags: [],
+    relatedWords: [],
+    tagsInput: "",
+    relatedWordsInput: "",
+    content: "",
+    ...initialArticle,
+    tagsInput: initialArticle.tags?.join(", ") ?? "",
+    relatedWordsInput: initialArticle.relatedWords?.join(", ") ?? "",
+  };
+}
+
+function parseCommaSeparatedList(value) {
+  return value
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Main Article Editor Component - Island
+ */
+export default function ArticleEditor({
+  authorLogin,
+  action = "new",
+  initialArticle = {},
+  metadata = {},
+}) {
+  const [article, setArticle] = useState(() =>
+    createArticleDraft(authorLogin, initialArticle),
+  );
+  const isPreviewVisible = useStore($togglePreview);
+  const draftReady = useRef(false);
+  const draftKey = `jargons.dev:article-editor:${action}:${
+    action === "edit" ? encodeURIComponent(initialArticle.slug) : "new"
+  }`;
+
+  useEffect(() => {
+    $isArticleSubmitLoading.set(false);
+    $isArticleSubmitted.set(false);
+  }, []);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(draftKey);
+      if (saved) {
+        const savedArticle = JSON.parse(saved);
+        setArticle({
+          ...createArticleDraft(authorLogin, initialArticle),
+          ...savedArticle,
+          ...(action === "edit" ? { author: initialArticle.author } : {}),
+          tagsInput:
+            savedArticle.tagsInput ?? savedArticle.tags?.join(", ") ?? "",
+          relatedWordsInput:
+            savedArticle.relatedWordsInput ??
+            savedArticle.relatedWords?.join(", ") ??
+            "",
+        });
+      }
+    } catch {
+      draftReady.current = false;
+    }
+    draftReady.current = true;
+  }, [authorLogin, draftKey]);
+
+  function updateArticle(updates) {
+    setArticle((current) => {
+      const next = { ...current, ...updates };
+      if (draftReady.current) {
+        try {
+          window.localStorage.setItem(draftKey, JSON.stringify(next));
+        } catch {
+          // Draft recovery is best-effort when browser storage is unavailable.
+        }
+      }
+      return next;
+    });
+  }
+
+  return (
+    <div className="w-full flex border rounded-xl">
+      <Editor
+        article={article}
+        updateArticle={updateArticle}
+        action={action}
+        initialArticle={initialArticle}
+        metadata={metadata}
+        draftKey={draftKey}
+        className={`${isPreviewVisible ? "hidden" : "flex"} w-full h-full lg:!flex flex-col py-5 lg:border-r`}
+      />
+      <EditorPreview
+        className={`${isPreviewVisible ? "flex" : "hidden"} w-full h-full lg:flex flex-col p-5`}
+        title={article.title}
+        content={article.content}
+      />
+    </div>
+  );
+}
+
+/**
+ * Editor Markdown Input Component
+ */
+function Editor({
+  article,
+  updateArticle,
+  action,
+  initialArticle,
+  metadata,
+  draftKey,
+  className,
+}) {
+  const [isOptionsOpen, setIsOptionsOpen] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const isSubmitLoading = useStore($isArticleSubmitLoading);
+  const isSubmitted = useStore($isArticleSubmitted);
+  const isSubmitting = isSubmitLoading || isSubmitted;
+  const optionsRef = useRef(null);
+  const optionsButtonRef = useRef(null);
+  const articleSlug =
+    action === "edit"
+      ? initialArticle.slug
+      : slugifyArticleTitle(article.title);
+  const validationErrors = getArticleDraftErrors({
+    ...article,
+    slug: articleSlug,
+    tags: parseCommaSeparatedList(article.tagsInput),
+    relatedWords: parseCommaSeparatedList(article.relatedWordsInput),
+  });
+
+  useEffect(() => {
+    if (!isOptionsOpen) return;
+
+    optionsRef.current?.querySelector("textarea, input")?.focus();
+
+    function handlePointerDown(event) {
+      if (
+        !optionsRef.current?.contains(event.target) &&
+        !optionsButtonRef.current?.contains(event.target)
+      ) {
+        setIsOptionsOpen(false);
+      }
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setIsOptionsOpen(false);
+        optionsButtonRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOptionsOpen]);
+
+  const editor = useEditor({
+    value: article.content,
+    onChange: (content) => updateArticle({ content }),
+    disabled: isSubmitting,
+  });
+
+  function handleTitleChange(event) {
+    const title = event.currentTarget.value;
+    updateArticle({ title });
+  }
+
+  /**
+   * Submit an article contribution for review
+   * @param {import("react").FormEvent} event
+   */
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setSubmitError("");
+
+    if (Object.keys(validationErrors).length > 0) {
+      $togglePreview.set(false);
+      const firstInvalidField = Object.keys(validationErrors)[0];
+      if (!["title", "slug", "content"].includes(firstInvalidField)) {
+        setIsOptionsOpen(true);
+      }
+      setSubmitError(
+        validationErrors.title ||
+          (validationErrors.slug
+            ? "The title must produce a URL of 100 characters or fewer using letters or numbers."
+            : Object.values(validationErrors)[0]),
+      );
+      return;
+    }
+
+    $isArticleSubmitLoading.set(true);
+    const { slugEdited, tagsInput, relatedWordsInput, ...articleDraft } =
+      article;
+    articleDraft.slug = articleSlug;
+    articleDraft.tags = parseCommaSeparatedList(tagsInput);
+    articleDraft.relatedWords = parseCommaSeparatedList(relatedWordsInput);
+    const formData = new FormData();
+    formData.set("article", JSON.stringify(articleDraft));
+    formData.set("action", action);
+    if (action === "edit") formData.set("metadata", JSON.stringify(metadata));
+
+    try {
+      const response = await fetch("/api/articles", {
+        method: "POST",
+        body: formData,
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        if (response.status === 409 && result.status === "out-of-date") {
+          $forkSyncStatus.set("out-of-date");
+        }
+        setSubmitError(result.message ?? "Could not submit this article.");
+        $isArticleSubmitLoading.set(false);
+        return;
+      }
+
+      try {
+        window.localStorage.removeItem(draftKey);
+      } catch {
+        // The contribution succeeded even if local draft cleanup is unavailable.
+      }
+      $isArticleSubmitted.set(true);
+      $isArticleSubmitLoading.set(false);
+      window.location.assign("/editor");
+    } catch (error) {
+      setSubmitError(error.message ?? "Could not submit this article.");
+      $isArticleSubmitLoading.set(false);
+    }
+  }
+
+  return (
+    <form
+      id={ARTICLE_FORM_ID}
+      onSubmit={handleSubmit}
+      noValidate
+      className={`${className} relative`}
+    >
+      <div className="relative">
+        <input
+          required
+          type="text"
+          id="title"
+          name="title"
+          aria-label="Article title"
+          value={article.title}
+          placeholder="New article here..."
+          onChange={handleTitleChange}
+          readOnly={isSubmitting}
+          className={`${isSubmitting ? "cursor-not-allowed" : ""} block w-full border-b px-5 pb-2 pr-16 text-lg font-bold text-gray-900 focus:outline-none`}
+        />
+        <button
+          ref={optionsButtonRef}
+          type="button"
+          aria-label="Article options"
+          aria-expanded={isOptionsOpen}
+          aria-controls="article-options"
+          title="Article options"
+          onClick={() => setIsOptionsOpen((open) => !open)}
+          className="absolute right-5 top-0 flex size-8 items-center justify-center rounded text-gray-700 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="size-5"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M4 7h10m4 0h2M4 17h2m4 0h10M14 4v6M10 14v6"
+            />
+          </svg>
+        </button>
+        {isOptionsOpen && (
+          <div
+            ref={optionsRef}
+            id="article-options"
+            role="dialog"
+            aria-labelledby="article-options-title"
+            className="absolute right-0 top-full z-30 mt-2 max-h-[70vh] w-[min(90vw,32rem)] overflow-y-auto rounded-lg border border-gray-200 bg-white p-5 shadow-xl"
+          >
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2
+                id="article-options-title"
+                className="text-base font-semibold"
+              >
+                Article options
+              </h2>
+              <button
+                type="button"
+                aria-label="Close article options"
+                title="Close article options"
+                onClick={() => {
+                  setIsOptionsOpen(false);
+                  optionsButtonRef.current?.focus();
+                }}
+                className="flex size-8 items-center justify-center rounded hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-black"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  className="size-5"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M6 6l12 12M18 6 6 18"
+                  />
+                </svg>
+              </button>
+            </div>
+            {submitError && (
+              <p role="alert" className="mb-4 text-sm text-red-700">
+                {submitError}
+              </p>
+            )}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="space-y-1 text-sm font-medium md:col-span-2">
+                <span>Description</span>
+                <textarea
+                  required
+                  rows={2}
+                  value={article.description}
+                  onChange={(event) =>
+                    updateArticle({ description: event.currentTarget.value })
+                  }
+                  className="w-full resize-y rounded-lg border border-gray-300 px-3 py-2 font-normal"
+                />
+              </label>
+              <label className="space-y-1 text-sm font-medium">
+                <span>Credited author name</span>
+                <input
+                  value={article.author.name ?? ""}
+                  readOnly={action === "edit"}
+                  onChange={(event) =>
+                    updateArticle({
+                      author: {
+                        ...article.author,
+                        name: event.currentTarget.value,
+                      },
+                    })
+                  }
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"
+                />
+              </label>
+              <label className="space-y-1 text-sm font-medium">
+                <span>Credited author GitHub username</span>
+                <input
+                  value={article.author.github ?? ""}
+                  readOnly={action === "edit"}
+                  onChange={(event) =>
+                    updateArticle({
+                      author: {
+                        ...article.author,
+                        github: event.currentTarget.value,
+                      },
+                    })
+                  }
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"
+                />
+              </label>
+              <label className="space-y-1 text-sm font-medium">
+                <span>Author link</span>
+                <input
+                  type="url"
+                  value={article.author.url ?? ""}
+                  readOnly={action === "edit"}
+                  onChange={(event) =>
+                    updateArticle({
+                      author: {
+                        ...article.author,
+                        url: event.currentTarget.value,
+                      },
+                    })
+                  }
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"
+                />
+              </label>
+              <label className="space-y-1 text-sm font-medium">
+                <span>Publication date</span>
+                <input
+                  required
+                  type="date"
+                  value={article.publishedAt}
+                  onChange={(event) =>
+                    updateArticle({ publishedAt: event.currentTarget.value })
+                  }
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"
+                />
+              </label>
+              <label className="space-y-1 text-sm font-medium">
+                <span>Cover image URL</span>
+                <input
+                  required
+                  type="url"
+                  value={article.cover.url}
+                  onChange={(event) =>
+                    updateArticle({
+                      cover: {
+                        ...article.cover,
+                        url: event.currentTarget.value,
+                      },
+                    })
+                  }
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"
+                />
+              </label>
+              <label className="space-y-1 text-sm font-medium">
+                <span>Cover image description</span>
+                <input
+                  required
+                  value={article.cover.alt}
+                  onChange={(event) =>
+                    updateArticle({
+                      cover: {
+                        ...article.cover,
+                        alt: event.currentTarget.value,
+                      },
+                    })
+                  }
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"
+                />
+              </label>
+              <label className="space-y-1 text-sm font-medium">
+                <span>Tags</span>
+                <input
+                  value={article.tagsInput}
+                  onChange={(event) =>
+                    updateArticle({
+                      tagsInput: event.currentTarget.value,
+                    })
+                  }
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"
+                />
+              </label>
+              <label className="space-y-1 text-sm font-medium">
+                <span>Related dictionary slugs</span>
+                <input
+                  value={article.relatedWordsInput}
+                  onChange={(event) =>
+                    updateArticle({
+                      relatedWordsInput: event.currentTarget.value,
+                    })
+                  }
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm font-normal"
+                />
+              </label>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {submitError && !isOptionsOpen && (
+        <p role="alert" className="px-5 pb-3 text-sm text-red-700">
+          {submitError}
+        </p>
+      )}
+      <EditorComposer
+        variant="article"
+        content={article.content}
+        disabled={isSubmitting}
+        onAction={editor.applyAction}
+        onBeforeInput={editor.handleBeforeInput}
+        onChange={editor.handleChange}
+        onKeyDown={editor.handleKeyDown}
+        textareaRef={editor.textareaRef}
+        placeholder="Write your article in Markdown..."
+      />
+    </form>
+  );
+}

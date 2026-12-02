@@ -6,8 +6,11 @@ import {
   $forkSyncStatus,
   $isWordSubmitLoading,
   $isWordSubmitted,
+  $isArticleSubmitLoading,
+  $isArticleSubmitted,
+  $togglePreview,
   $wordEditor,
-} from "../../../src/lib/stores/dictionary.js";
+} from "../../../src/lib/stores/editor.js";
 
 describe("EditorActions", () => {
   let container;
@@ -31,6 +34,10 @@ describe("EditorActions", () => {
   afterEach(async () => {
     await act(async () => root.unmount());
     container.remove();
+    $isArticleSubmitLoading.set(false);
+    $isArticleSubmitted.set(false);
+    $togglePreview.set(false);
+    $togglePreview.set(false);
     vi.unstubAllGlobals();
   });
 
@@ -41,6 +48,16 @@ describe("EditorActions", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
   }
+
+  it("keeps submission state independent and shares editor preview state", () => {
+    $isArticleSubmitLoading.set(true);
+    $isArticleSubmitted.set(true);
+    $togglePreview.set(true);
+
+    expect($isWordSubmitLoading.get()).toBe(false);
+    expect($isWordSubmitted.get()).toBe(false);
+    expect($togglePreview.get()).toBe(true);
+  });
 
   it("shows a green current status and enables submission", async () => {
     await renderActions(() =>

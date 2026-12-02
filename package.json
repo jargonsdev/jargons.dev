@@ -70,7 +70,7 @@
     "react-dom": "^18.2.0",
     "react-markdown": "^9.0.1",
     "@resvg/resvg-js": "^2.6.2",
-    "satori": "^0.12.1",
+    "satori": "^0.33.5",
     "satori-html": "^0.3.2",
     "remark-breaks": "^4.0.0"
   },

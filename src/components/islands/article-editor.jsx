@@ -157,7 +157,9 @@ export default function ArticleEditor({
       <EditorPreview
         className={`${isPreviewVisible ? "flex" : "hidden"} w-full h-full lg:flex flex-col p-5`}
         title={article.title}
+        description={article.description}
         content={article.content}
+        cover={article.cover}
       />
     </div>
   );

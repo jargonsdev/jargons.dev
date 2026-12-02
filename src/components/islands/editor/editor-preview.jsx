@@ -19,7 +19,9 @@ export function PreviewToggle({ checked, onChange }) {
 
 export default function EditorPreview({
   title,
+  description,
   content,
+  cover,
   remarkPlugins,
   className,
 }) {
@@ -94,10 +96,23 @@ export default function EditorPreview({
           </nav>
         </div>
 
-        <div className="max-w-4xl space-y-8 mx-auto">
+        <div className="max-w-4xl space-y-6 mx-auto">
           <div className="w-full">
             {title && <h1 className="text-4xl font-black">{title}</h1>}
           </div>
+
+          {description && (
+            <p className="leading-none text-gray-600">{description}</p>
+          )}
+
+          {cover?.url && (
+            <img
+              src={cover.url}
+              alt={cover.alt ?? ""}
+              decoding="async"
+              className="aspect-[2/1] w-full rounded bg-gray-100 object-cover"
+            />
+          )}
 
           <article className="w-full max-w-screen-lg prose">
             <Markdown remarkPlugins={remarkPlugins}>{content}</Markdown>

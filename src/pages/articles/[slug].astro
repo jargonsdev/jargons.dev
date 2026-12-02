@@ -1,6 +1,5 @@
 ---
-import { getCollection } from "astro:content";
-import Markdown from "react-markdown";
+import { getCollection, render } from "astro:content";
 import BaseLayout from "../../layouts/base.astro";
 import Navbar from "../../components/navbar.astro";
 import Search from "../../components/islands/search.jsx";
@@ -17,6 +16,7 @@ export async function getStaticPaths() {
 }
 
 const { article } = Astro.props;
+const { Content } = await render(article);
 const dictionary = await getCollection("dictionary");
 const relatedWords = article.data.relatedWords.flatMap((slug) => {
   const word = dictionary.find((entry) => buildWordSlug(entry.id) === slug);
@@ -117,7 +117,7 @@ const authorUrl =
     </figure>
 
     <article class="prose w-full max-w-screen-lg prose-pre:overflow-x-auto">
-      <Markdown>{article.body}</Markdown>
+      <Content />
     </article>
 
     <section class="mx-auto mt-12 border-t border-gray-100 pt-7">

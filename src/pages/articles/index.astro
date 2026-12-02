@@ -3,7 +3,10 @@ import { getCollection } from "astro:content";
 import BaseLayout from "../../layouts/base.astro";
 import Navbar from "../../components/navbar.astro";
 import Search from "../../components/islands/search.jsx";
-import { formatArticleDate, sortArticlesByDate } from "../../lib/articles.js";
+import {
+  formatArticleDate,
+  sortArticlesByDate,
+} from "../../lib/utils/index.js";
 
 const dictionary = await getCollection("dictionary");
 const articles = sortArticlesByDate(await getCollection("articles"));

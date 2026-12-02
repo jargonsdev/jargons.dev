@@ -73,13 +73,12 @@ const ARTICLE_ACTIONS = [
   ...DICTIONARY_ACTIONS,
   {
     id: "heading",
-    label: "Heading 2",
+    label: "Heading",
     icon: (
       <>
-        <path d="M4 5v14" />
-        <path d="M12 5v14" />
-        <path d="M4 12h8" />
-        <path d="M20 8h-4v4h4v4h-4" />
+        <path d="M18 20V4"/>
+        <path d="M6 12h12"/>
+        <path d="M6 20V4"/>
       </>
     ),
   },
@@ -87,20 +86,23 @@ const ARTICLE_ACTIONS = [
     id: "link",
     label: "Insert link",
     icon: (
-      <>
-        <path d="M10 13a5 5 0 0 0 7.07 0l3-3A5 5 0 0 0 13 2.93l-1.72 1.71" />
-        <path d="M14 11a5 5 0 0 0-7.07 0l-3 3A5 5 0 0 0 11 21.07l1.71-1.71" />
-      </>
+      <g strokeLinecap="round">
+        <path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/>
+        <path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/>
+        <path d="m9 15 6-6"/>
+      </g>
     ),
   },
   {
     id: "blockquote",
     label: "Blockquote",
     icon: (
-      <>
-        <path d="M3 21c3 0 5-2 5-5V8H3v8h5" />
-        <path d="M14 21c3 0 5-2 5-5V8h-5v8h5" />
-      </>
+      <g strokeLinecap="round">
+        <path d="M17 5H3"/>
+        <path d="M21 12H8"/>
+        <path d="M21 19H8"/>
+        <path d="M3 12v7"/> 
+      </g>   
     ),
   },
 ];
@@ -110,7 +112,7 @@ const ACTIONS_BY_VARIANT = {
   article: ARTICLE_ACTIONS,
 };
 
-export default function MarkdownToolbar({
+export default function EditorToolbar({
   variant = "dictionary",
   disabled = false,
   onAction,

@@ -375,7 +375,7 @@ export function getBranchNameFromRef(branchRef) {
  * @param {"- " | "1. "} prefix
  * @returns {{ value: string, start: number, end: number }}
  */
-export function toggleMarkdownListPrefix(value, start, end, prefix) {
+export function toggleEditorListPrefix(value, start, end, prefix) {
   const firstLineStart = value.lastIndexOf("\n", start - 1) + 1;
   const lastLineStart =
     start === end ? firstLineStart : value.lastIndexOf("\n", end - 2) + 1;
@@ -442,7 +442,7 @@ export function toggleMarkdownListPrefix(value, start, end, prefix) {
  * @param {"## " | "> "} prefix
  * @returns {{ value: string, start: number, end: number }}
  */
-export function toggleMarkdownBlockPrefix(value, start, end, prefix) {
+export function toggleEditorBlockPrefix(value, start, end, prefix) {
   const firstLineStart = value.lastIndexOf("\n", start - 1) + 1;
   const lastLineStart =
     start === end ? firstLineStart : value.lastIndexOf("\n", end - 2) + 1;
@@ -500,7 +500,7 @@ export function toggleMarkdownBlockPrefix(value, start, end, prefix) {
  * @param {string} url
  * @returns {{ value: string, start: number, end: number } | null}
  */
-export function insertMarkdownLink(value, start, end, url) {
+export function insertEditorLink(value, start, end, url) {
   const trimmedUrl = url.trim();
   const allowedUrl = /^(?:https?:\/\/|mailto:|tel:|\/|#|\.\/|\.\.\/)/i;
   if (!allowedUrl.test(trimmedUrl)) return null;
@@ -533,32 +533,26 @@ export function insertMarkdownLink(value, start, end, url) {
  * @param {{ linkUrl?: string }} options
  * @returns {{ value: string, start: number, end: number } | null}
  */
-export function applyMarkdownEditorAction(
-  action,
-  value,
-  start,
-  end,
-  { linkUrl } = {},
-) {
+export function applyEditorAction(action, value, start, end, { linkUrl } = {}) {
   switch (action) {
     case "bold":
-      return toggleMarkdownWrap(value, start, end, "**");
+      return toggleEditorWrap(value, start, end, "**");
     case "italic":
-      return toggleMarkdownWrap(value, start, end, "_");
+      return toggleEditorWrap(value, start, end, "_");
     case "unordered-list":
-      return toggleMarkdownListPrefix(value, start, end, "- ");
+      return toggleEditorListPrefix(value, start, end, "- ");
     case "ordered-list":
-      return toggleMarkdownListPrefix(value, start, end, "1. ");
+      return toggleEditorListPrefix(value, start, end, "1. ");
     case "inline-code":
-      return toggleMarkdownWrap(value, start, end, "`");
+      return toggleEditorWrap(value, start, end, "`");
     case "code-block":
-      return toggleMarkdownCodeBlock(value, start, end);
+      return toggleEditorCodeBlock(value, start, end);
     case "heading":
-      return toggleMarkdownBlockPrefix(value, start, end, "## ");
+      return toggleEditorBlockPrefix(value, start, end, "## ");
     case "blockquote":
-      return toggleMarkdownBlockPrefix(value, start, end, "> ");
+      return toggleEditorBlockPrefix(value, start, end, "> ");
     case "link":
-      return linkUrl ? insertMarkdownLink(value, start, end, linkUrl) : null;
+      return linkUrl ? insertEditorLink(value, start, end, linkUrl) : null;
     default:
       return null;
   }
@@ -571,7 +565,7 @@ export function applyMarkdownEditorAction(
  * @param {number} end
  * @returns {{ value: string, start: number, end: number } | null}
  */
-export function continueMarkdownListOnEnter(value, start, end) {
+export function continueEditorListOnEnter(value, start, end) {
   if (start !== end) return null;
 
   const lineStart = value.lastIndexOf("\n", start - 1) + 1;
@@ -615,9 +609,9 @@ export function continueMarkdownListOnEnter(value, start, end) {
  * @param {string} marker
  * @returns {{ value: string, start: number, end: number }}
  */
-export function toggleMarkdownWrap(value, start, end, marker) {
+export function toggleEditorWrap(value, start, end, marker) {
   const codeBlock =
-    marker === "`" ? findMarkdownCodeBlock(value, start, end) : null;
+    marker === "`" ? findEditorCodeBlock(value, start, end) : null;
   if (codeBlock) {
     const code = value.slice(codeBlock.contentStart, codeBlock.contentEnd);
     const result = replaceCodeBlockContent(
@@ -630,9 +624,9 @@ export function toggleMarkdownWrap(value, start, end, marker) {
     return { ...result, start: result.start + 1, end: result.end + 1 };
   }
 
-  const activeWrapper = findMarkdownWrapper(value, start, end, marker);
+  const activeWrapper = findEditorWrapper(value, start, end, marker);
   if (activeWrapper) {
-    return removeMarkdownWrapper(value, start, end, activeWrapper);
+    return removeEditorWrapper(value, start, end, activeWrapper);
   }
 
   const selectedText = value.slice(start, end);
@@ -662,8 +656,8 @@ export function toggleMarkdownWrap(value, start, end, marker) {
  * @param {number} end
  * @returns {{ value: string, start: number, end: number }}
  */
-export function toggleMarkdownCodeBlock(value, start, end) {
-  const codeBlock = findMarkdownCodeBlock(value, start, end);
+export function toggleEditorCodeBlock(value, start, end) {
+  const codeBlock = findEditorCodeBlock(value, start, end);
   if (codeBlock) {
     return {
       ...replaceCodeBlockContent(
@@ -676,14 +670,14 @@ export function toggleMarkdownCodeBlock(value, start, end) {
     };
   }
 
-  const inlineCode = findMarkdownWrapper(value, start, end, "`");
+  const inlineCode = findEditorWrapper(value, start, end, "`");
   if (inlineCode) {
     const inlineContent = value.slice(
       inlineCode.contentStart,
       inlineCode.contentEnd,
     );
     const unwrappedValue = `${value.slice(0, inlineCode.start)}${inlineContent}${value.slice(inlineCode.end)}`;
-    const result = wrapMarkdownCodeBlock(
+    const result = wrapEditorCodeBlock(
       unwrappedValue,
       inlineCode.start,
       inlineCode.start + inlineContent.length,
@@ -698,10 +692,10 @@ export function toggleMarkdownCodeBlock(value, start, end) {
     };
   }
 
-  return wrapMarkdownCodeBlock(value, start, end);
+  return wrapEditorCodeBlock(value, start, end);
 }
 
-function wrapMarkdownCodeBlock(value, start, end) {
+function wrapEditorCodeBlock(value, start, end) {
   const selectedText = value.slice(start, end);
   const leadingNewline = start > 0 && value[start - 1] !== "\n" ? "\n" : "";
   const fence = String.fromCharCode(96).repeat(3);
@@ -718,7 +712,7 @@ function wrapMarkdownCodeBlock(value, start, end) {
   };
 }
 
-function findMarkdownWrapper(value, start, end, marker) {
+function findEditorWrapper(value, start, end, marker) {
   const markerLength = marker.length;
 
   if (
@@ -756,7 +750,7 @@ function findMarkdownWrapper(value, start, end, marker) {
   };
 }
 
-function removeMarkdownWrapper(value, start, end, wrapper) {
+function removeEditorWrapper(value, start, end, wrapper) {
   const markerLength = wrapper.contentStart - wrapper.start;
   const mapPosition = (position) => {
     if (position < wrapper.contentStart) {
@@ -774,7 +768,7 @@ function removeMarkdownWrapper(value, start, end, wrapper) {
   };
 }
 
-function findMarkdownCodeBlock(value, start, end) {
+function findEditorCodeBlock(value, start, end) {
   let openingStart = value.lastIndexOf("```\n", start);
   let openingLength = 4;
 

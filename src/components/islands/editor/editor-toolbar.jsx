@@ -76,9 +76,9 @@ const ARTICLE_ACTIONS = [
     label: "Heading",
     icon: (
       <>
-        <path d="M18 20V4"/>
-        <path d="M6 12h12"/>
-        <path d="M6 20V4"/>
+        <path d="M18 20V4" />
+        <path d="M6 12h12" />
+        <path d="M6 20V4" />
       </>
     ),
   },
@@ -87,9 +87,9 @@ const ARTICLE_ACTIONS = [
     label: "Insert link",
     icon: (
       <g strokeLinecap="round">
-        <path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/>
-        <path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/>
-        <path d="m9 15 6-6"/>
+        <path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13" />
+        <path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11" />
+        <path d="m9 15 6-6" />
       </g>
     ),
   },
@@ -98,11 +98,11 @@ const ARTICLE_ACTIONS = [
     label: "Blockquote",
     icon: (
       <g strokeLinecap="round">
-        <path d="M17 5H3"/>
-        <path d="M21 12H8"/>
-        <path d="M21 19H8"/>
-        <path d="M3 12v7"/> 
-      </g>   
+        <path d="M17 5H3" />
+        <path d="M21 12H8" />
+        <path d="M21 19H8" />
+        <path d="M3 12v7" />
+      </g>
     ),
   },
 ];

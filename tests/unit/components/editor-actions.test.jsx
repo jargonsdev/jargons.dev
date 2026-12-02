@@ -1,7 +1,9 @@
 import { act } from "react-dom/test-utils";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EditorActions } from "../../../src/components/islands/word-editor.jsx";
+import WordEditor, {
+  EditorActions,
+} from "../../../src/components/islands/word-editor.jsx";
 import {
   $forkSyncStatus,
   $isWordSubmitLoading,
@@ -48,6 +50,24 @@ describe("EditorActions", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
   }
+
+  it("toggles one preview on mobile and keeps it visible on large screens", async () => {
+    await act(async () => {
+      root.render(
+        <WordEditor title="Example" content="Definition" action="new" />,
+      );
+    });
+
+    const [editorPane, previewPane] = container.firstElementChild.children;
+    expect(container.querySelectorAll(".max-w-4xl")).toHaveLength(1);
+    expect(editorPane).toHaveClass("flex", "lg:w-1/2", "lg:border-r");
+    expect(previewPane).toHaveClass("hidden", "lg:flex", "lg:w-1/2");
+
+    await act(async () => $togglePreview.set(true));
+
+    expect(editorPane).toHaveClass("hidden", "lg:!flex");
+    expect(previewPane).toHaveClass("flex", "lg:flex");
+  });
 
   it("keeps submission state independent and shares editor preview state", () => {
     $isArticleSubmitLoading.set(true);

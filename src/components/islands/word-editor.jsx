@@ -39,7 +39,7 @@ export default function WordEditor({
   metadata = {},
   action,
 }) {
-  const togglePreview = useStore($togglePreview);
+  const isPreviewVisible = useStore($togglePreview);
 
   return (
     <div className="w-full flex border rounded-xl">
@@ -48,11 +48,10 @@ export default function WordEditor({
         eTitle={title}
         eContent={content}
         eMetadata={metadata}
-        className={` ${!togglePreview ? "flex" : "hidden"} w-full h-full lg:!flex flex-col py-5 lg:border-r`}
+        className={`${!isPreviewVisible ? "flex" : "hidden"} min-h-0 w-full flex-1 flex-col py-5 lg:!flex lg:w-1/2 lg:border-r`}
       />
-      <Preview className="w-full h-full hidden lg:flex flex-col p-5" />
       <Preview
-        className={`${togglePreview ? "flex" : "hidden"} w-full h-full lg:!hidden flex-col p-5`}
+        className={`${isPreviewVisible ? "flex" : "hidden"} min-h-0 w-full flex-1 flex-col p-5 lg:flex lg:w-1/2`}
       />
     </div>
   );
@@ -87,12 +86,12 @@ export function EditorActions({ children = "Submit" }) {
  * Editor Preview Toggle Component
  */
 export function TogglePreview() {
-  const togglePreview = useStore($togglePreview);
+  const isPreviewVisible = useStore($togglePreview);
 
   return (
     <PreviewToggle
-      checked={togglePreview}
-      onChange={() => $togglePreview.set(!togglePreview)}
+      checked={isPreviewVisible}
+      onChange={() => $togglePreview.set(!isPreviewVisible)}
     />
   );
 }

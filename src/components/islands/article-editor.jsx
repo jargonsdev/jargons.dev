@@ -152,10 +152,10 @@ export default function ArticleEditor({
         initialArticle={initialArticle}
         metadata={metadata}
         draftKey={draftKey}
-        className={`${isPreviewVisible ? "hidden" : "flex"} w-full h-full lg:!flex flex-col py-5 lg:border-r`}
+        className={`${isPreviewVisible ? "hidden" : "flex"} min-h-0 w-full flex-1 flex-col py-5 lg:!flex lg:w-1/2 lg:border-r`}
       />
       <EditorPreview
-        className={`${isPreviewVisible ? "flex" : "hidden"} w-full h-full lg:flex flex-col p-5`}
+        className={`${isPreviewVisible ? "flex" : "hidden"} min-h-0 w-full flex-1 flex-col p-5 lg:flex lg:w-1/2`}
         title={article.title}
         description={article.description}
         content={article.content}

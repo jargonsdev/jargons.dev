@@ -141,11 +141,18 @@ describe("isObjectEmpty", () => {
 
 describe("resolveEditorActionFromPathname", () => {
   it('should extract "new" action from pathname', () => {
+    expect(resolveEditorActionFromPathname("/editor/word/new")).toBe("new");
+    expect(resolveEditorActionFromPathname("/editor/word/new/index")).toBe(
+      "new",
+    );
     expect(resolveEditorActionFromPathname("/editor/new")).toBe("new");
     expect(resolveEditorActionFromPathname("/editor/new/index")).toBe("new");
   });
 
   it('should extract "edit" action from pathname', () => {
+    expect(resolveEditorActionFromPathname("/editor/word/edit/example")).toBe(
+      "edit",
+    );
     expect(resolveEditorActionFromPathname("/editor/edit")).toBe("edit");
     expect(resolveEditorActionFromPathname("/editor/edit/word")).toBe("edit");
   });

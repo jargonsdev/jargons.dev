@@ -47,7 +47,15 @@ export function isObjectEmpty(object) {
  * @returns {"new" | "edit"}
  */
 export function resolveEditorActionFromPathname(pathname) {
-  return pathname.slice(1).split("/")[1].toLowerCase();
+  const segments = pathname
+    .split("/")
+    .filter(Boolean)
+    .map((segment) => segment.toLowerCase());
+
+  if (segments.includes("edit")) return "edit";
+  if (segments.includes("word") || segments.includes("new")) return "new";
+
+  return segments[1];
 }
 
 /**

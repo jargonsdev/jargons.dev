@@ -1,0 +1,65 @@
+---
+import matter from "gray-matter";
+import BaseLayout from "../../../../layouts/base.astro";
+import Navbar from "../../../../components/navbar.astro";
+import doAuth from "../../../../lib/actions/do-auth.js";
+import doEditWord from "../../../../lib/actions/do-edit-word.js";
+import { resolveEditorActionFromPathname } from "../../../../lib/utils/index.js";
+import WordEditor, {
+  EditorActions as WordEditorActions,
+  TogglePreview,
+} from "../../../../components/islands/word-editor.jsx";
+
+const {
+  url: { pathname },
+  redirect,
+} = Astro;
+
+const { isAuthed, authedData: userData } = await doAuth(Astro);
+if (!isAuthed)
+  return redirect(`/login?return_to=${encodeURIComponent(pathname)}`);
+
+const { content_decoded, ...wordMetadata } = await doEditWord(Astro);
+const word = matter(content_decoded);
+const action = resolveEditorActionFromPathname(pathname);
+---
+
+<BaseLayout
+  pageTitle={`Edit ${word.data.title}`}
+  class="flex flex-col w-full min-h-screen overflow-hidden"
+>
+  <Navbar
+    returnNav={{
+      label: `Return to ${word.data.title}`,
+      location: `/browse/${wordMetadata.slug}`,
+      confirmDiscard: true,
+    }}
+  >
+    <div class="flex flex-wrap items-center justify-end gap-2">
+      <TogglePreview client:load />
+      <WordEditorActions client:load>
+        <span class="flex items-center gap-2">
+          <span>Submit</span>
+          <svg viewBox="0 0 24 24" fill="currentColor" class="size-5">
+            <path
+              fill-rule="evenodd"
+              d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75Zm4.28 10.28a.75.75 0 0 0 0-1.06l-3-3a.75.75 0 1 0-1.06 1.06l1.72 1.72H8.25a.75.75 0 0 0 0 1.5h5.69l-1.72 1.72a.75.75 0 1 0 1.06 1.06l3-3Z"
+              clip-rule="evenodd"
+            >
+            </path>
+          </svg>
+        </span>
+      </WordEditorActions>
+    </div>
+  </Navbar>
+
+  <main class="flex grow px-2 md:px-6 pb-20 lg:pb-4">
+    <WordEditor
+      action={action}
+      title={word.data.title}
+      content={word.content}
+      metadata={wordMetadata}
+      client:load
+    />
+  </main>
+</BaseLayout>

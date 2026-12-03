@@ -31,7 +31,9 @@ export async function getStaticPaths({ paginate }) {
   class="min-h-screen flex flex-col"
 >
   <Navbar>
-    <Search triggerSize="sm" dictionary={dictionary} client:load />
+    <div class="ml-auto">
+      <Search triggerSize="sm" dictionary={dictionary} client:load />
+    </div>
   </Navbar>
 
   <main

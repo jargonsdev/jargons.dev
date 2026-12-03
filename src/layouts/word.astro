@@ -48,7 +48,9 @@ const editUrl = `/editor/word/edit/${slug}`;
 >
   <div class="main-wrapper">
     <Navbar>
-      <Search triggerSize="sm" dictionary={dictionary} client:load />
+      <div class="ml-auto">
+        <Search triggerSize="sm" dictionary={dictionary} client:load />
+      </div>
     </Navbar>
 
     <main class="max-w-screen-lg p-5 md:mt-10 mx-auto min-h-screen space-y-6">

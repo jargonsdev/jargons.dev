@@ -10,7 +10,9 @@ const dictionary = await getCollection("dictionary");
 
 <BaseLayout pageTitle="Browse Words" class="min-h-screen">
   <Navbar>
-    <Search triggerSize="sm" dictionary={dictionary} client:load />
+    <div class="ml-auto">
+      <Search triggerSize="sm" dictionary={dictionary} client:load />
+    </div>
   </Navbar>
 
   <main class="max-w-screen-lg p-5 md:mt-10 mx-auto space-y-6">

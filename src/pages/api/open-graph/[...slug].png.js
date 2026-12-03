@@ -23,30 +23,34 @@ const logoSvg = fs.readFileSync(
   path.join(process.cwd(), "public/jargons.dev.svg"),
   "utf8",
 );
-const whiteLogoPath = logoSvg.match(/<path class="filWhite"[^>]*\/>/)?.[0];
-const blackLogoPath = logoSvg.match(/<path class="filBlack"[^>]*\/>/)?.[0];
+const LOGO_WIDTH = 344;
+const [, viewBoxWidth, viewBoxHeight] = logoSvg.match(
+  /viewBox="0 0 ([\d.]+) ([\d.]+)"/,
+);
+const LOGO_HEIGHT = Math.round(
+  (LOGO_WIDTH * Number(viewBoxHeight)) / Number(viewBoxWidth),
+);
+const logoPaths = logoSvg.match(/<path\b[^>]*\/>/g) ?? [];
 const shadowPaths = [
   { offset: 8, opacity: 0.08 },
   { offset: 16, opacity: 0.05 },
 ]
   .map(({ offset, opacity }) =>
-    [
-      whiteLogoPath?.replace(
-        'class="filWhite"',
-        `style="fill:#000000;opacity:${opacity}" transform="translate(${offset} ${offset})"`,
-      ),
-      blackLogoPath?.replace(
-        'class="filBlack"',
-        `style="fill:#000000;opacity:${opacity}" transform="translate(${offset} ${offset})"`,
-      ),
-    ].join(""),
+    logoPaths
+      .map((logoPath) =>
+        logoPath.replace(
+          /class="[^"]*"/,
+          `style="fill:#000000;stroke:#000000;opacity:${opacity}" transform="translate(${offset} ${offset})"`,
+        ),
+      )
+      .join(""),
   )
   .join("");
-const logoWithShadowSvg = whiteLogoPath
-  ? logoSvg.replace(whiteLogoPath, `${shadowPaths}${whiteLogoPath}`)
+const logoWithShadowSvg = logoPaths.length
+  ? logoSvg.replace(logoPaths[0], `${shadowPaths}${logoPaths[0]}`)
   : logoSvg;
 const logoData = new Resvg(logoWithShadowSvg, {
-  fitTo: { mode: "width", value: 344 },
+  fitTo: { mode: "width", value: LOGO_WIDTH },
 })
   .render()
   .asPng();
@@ -101,8 +105,8 @@ export async function GET({ props }) {
           >
             <img
               src="${logoSrc}"
-              width="344"
-              height="72"
+              width="${LOGO_WIDTH}"
+              height="${LOGO_HEIGHT}"
               style="filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.07)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.06));"
             />
           </div>

@@ -1,9 +1,9 @@
 <div align="center" style="margin-top: 12px">
   <a href="https://www.jargons.dev">
-    <img width="700" alt="jargons.dev" src="https://github.com/jargonsdev/jargons.dev/assets/25631971/5d1db25d-18e0-4544-ac98-9aa4e1097e14">
+    <img width="700" alt="jargons.dev" src="https://github.com/user-attachments/assets/1f128bb5-5a64-404d-bfb8-d5c48fdc8896">
   </a>
   <h1><tt>jargons.dev</tt></h1>
-   <h3>The Developer Literacy and Education Platform</h3>
+  <h3>The Developer Literacy and Education Platform</h3>
 </div>
 
 ## About

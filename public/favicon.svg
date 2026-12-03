@@ -1,9 +1,25 @@
-<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="124" height="124" viewBox="0 0 24 24">
-    <path fill-rule="evenodd" d="M6 2a2 2 0 0 0-2 2v15a3 3 0 0 0 3 3h12a1 1 0 1 0 0-2h-2v-2h2a1 1 0 0 0 1-1V4a2 2 0 0 0-2-2h-8v16h5v2H7a1 1 0 1 1 0-2h1V2H6Z" clip-rule="evenodd"/>
-    <style>
-        path { fill: #000; }
-        @media (prefers-color-scheme: dark) {
-            path { fill: #FFF; }
-        }
-    </style>
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Creator: CorelDRAW 2021 (64-Bit) -->
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="2550px" height="2550px" version="1.1" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd"
+viewBox="0 0 2550 2550"
+ xmlns:xlink="http://www.w3.org/1999/xlink"
+ xmlns:xodm="http://www.corel.com/coreldraw/odm/2003">
+ <defs>
+  <style type="text/css">
+   <![CDATA[
+    .str0 {stroke:#CCCCCC;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:2.61313}
+    .fil0 {fill:none}
+    .fil1 {fill:white}
+    .fil2 {fill:black;fill-rule:nonzero}
+   ]]>
+  </style>
+ </defs>
+ <g id="Layer_x0020_1">
+  <metadata id="CorelCorpID_0Corel-Layer"/>
+  <rect class="fil0" width="2550" height="2550"/>
+  <path class="fil1 str0" d="M1706.42 531.21c8,3.52 15.94,7.39 23.84,11.61l641.98 343.38c104.62,55.96 165.6,157.72 165.6,276.37l0 342.79c0,118.65 -60.98,220.41 -165.6,276.37l-1068.12 571.32c-99.9,53.44 -211.72,50.72 -308.91,-7.51 -97.19,-58.24 -152.33,-155.56 -152.33,-268.86l0 -59.17c-10.78,-4.41 -21.48,-9.44 -32.08,-15.12l-633.04 -338.6c-104.62,-55.96 -165.59,-157.72 -165.59,-276.37l0 -342.79c0,-118.65 60.97,-220.41 165.59,-276.37l1068.12 -571.31c99.91,-53.44 211.73,-50.72 308.92,7.51 97.19,58.23 152.33,155.55 152.33,268.85l0 35.57c0,7.64 -0.23,15.06 -0.71,22.33z"/>
+  <polygon class="fil2" points="1278.57,1669.26 1894.05,1343.9 1894.05,1324.03 1480.18,1105.26 1582.43,819.19 2224.42,1162.57 2224.42,1505.36 1156.3,2076.69 1156.3,2011.31 "/>
+  <polygon class="fil2" points="325.59,1387.42 325.59,1044.63 1393.71,473.31 1393.71,508.88 1258.3,887.68 655.96,1206.09 655.96,1225.97 1060.86,1440 958.62,1726.03 "/>
+ </g>
 </svg>

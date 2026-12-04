@@ -46,7 +46,9 @@ const authorUrl =
 
   <main class="max-w-screen-lg p-5 md:mt-10 mx-auto space-y-6 mb-20">
     <header class="mx-auto">
-      <h1 class="text-3xl font-black leading-tight md:text-6xl">
+      <h1
+        class="text-3xl font-black leading-tight tracking-tighter md:text-6xl"
+      >
         {article.data.title}
       </h1>
       <p class="md:w-10/12 mt-2 leading-relaxed text-gray-600">
@@ -54,7 +56,7 @@ const authorUrl =
       </p>
 
       <!-- Metatab -->
-      <div class="flex justify-between">
+      <div class="flex justify-between mt-2">
         <div
           class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-sm text-gray-600"
         >
@@ -115,7 +117,7 @@ const authorUrl =
         src={article.data.cover.url}
         alt={article.data.cover.alt}
         decoding="async"
-        class="aspect-[2/1] w-full rounded object-cover bg-gray-100"
+        class="aspect-[2/1] w-full rounded-xl object-cover bg-gray-100"
       />
     </figure>
 

@@ -11,6 +11,7 @@ const { page } = Astro.props;
 const params = Astro.params;
 
 const dictionary = await getCollection("dictionary");
+const articles = await getCollection("articles");
 
 export const prerender = true;
 
@@ -32,7 +33,7 @@ export async function getStaticPaths({ paginate }) {
 >
   <Navbar>
     <div class="ml-auto">
-      <Search triggerSize="sm" dictionary={dictionary} client:load />
+      <Search triggerSize="sm" content={{ dictionary, articles }} client:load />
     </div>
   </Navbar>
 

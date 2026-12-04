@@ -18,11 +18,10 @@ import JAIFollowUpChatWidget, {
 
 const { frontmatter, slug } = Astro.props;
 const dictionary = await getCollection("dictionary");
+const articles = await getCollection("articles");
 const wordSlug = Astro.url.pathname.split("/").filter(Boolean).at(-1) ?? "";
 const relatedArticles = sortArticlesByDate(
-  (await getCollection("articles")).filter((article) =>
-    article.data.relatedWords.includes(wordSlug),
-  ),
+  articles.filter((article) => article.data.relatedWords.includes(wordSlug)),
 );
 const word = dictionary.find((entry) => buildWordSlug(entry.id) === wordSlug);
 const excerpt = getExcerpt(word?.body);
@@ -49,7 +48,11 @@ const editUrl = `/editor/word/edit/${slug}`;
   <div class="main-wrapper">
     <Navbar>
       <div class="ml-auto">
-        <Search triggerSize="sm" dictionary={dictionary} client:load />
+        <Search
+          triggerSize="sm"
+          content={{ dictionary, articles }}
+          client:load
+        />
       </div>
     </Navbar>
 

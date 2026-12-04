@@ -8,6 +8,7 @@ import { capitalizeText } from "../../../lib/utils/index.js";
 import JAIWordSearch from "../../../../apps/jai/components/word-search.jsx";
 
 const dictionary = await getCollection("dictionary");
+const articles = await getCollection("articles");
 
 const word = Astro.url.searchParams.get("word");
 if (!word) return Astro.redirect("/");
@@ -18,7 +19,7 @@ const title = capitalizeText(word);
 <BaseLayout pageTitle={`${title} - ✨jAI Generated Meaning`}>
   <Navbar>
     <div class="ml-auto">
-      <Search triggerSize="sm" dictionary={dictionary} client:load />
+      <Search triggerSize="sm" content={{ dictionary, articles }} client:load />
     </div>
   </Navbar>
 

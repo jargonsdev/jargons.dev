@@ -45,7 +45,7 @@ const remainingArticles =
           Articles
         </span>
       </div>
-      <Search triggerSize="sm" dictionary={dictionary} client:load />
+      <Search triggerSize="sm" content={{ dictionary, articles }} client:load />
     </div>
   </Navbar>
 

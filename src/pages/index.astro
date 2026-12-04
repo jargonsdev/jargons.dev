@@ -11,6 +11,7 @@ const { isAuthed, authedData, getAuthUrl } = await doAuth(Astro);
 if (Astro.url.searchParams.get("code")) return Astro.redirect("/");
 
 const dictionary = await getCollection("dictionary");
+const articles = await getCollection("articles");
 
 // Simple in-memory cache for stargazers count (1 hour TTL)
 const CACHE_TTL = 60 * 60 * 1000; // 1 hour in milliseconds
@@ -100,7 +101,7 @@ if (now - cache.timestamp > CACHE_TTL || cache.count === 0) {
     </div>
 
     <!-- Search -->
-    <Search triggerSize="md" dictionary={dictionary} client:load />
+    <Search triggerSize="md" content={{ dictionary, articles }} client:load />
 
     <!-- Browse words -->
     <div class="ml-2 mt-4 flex flex-wrap gap-x-6 gap-y-2 md:mt-6">

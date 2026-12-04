@@ -7,6 +7,7 @@ import Search from "../../components/islands/search.jsx";
 import DictionaryIcon from "../../components/dictionary-icon.astro";
 
 const dictionary = await getCollection("dictionary");
+const articles = await getCollection("articles");
 ---
 
 <BaseLayout
@@ -24,7 +25,7 @@ const dictionary = await getCollection("dictionary");
           Dictionary
         </span>
       </div>
-      <Search triggerSize="sm" dictionary={dictionary} client:load />
+      <Search triggerSize="sm" content={{ dictionary, articles }} client:load />
     </div>
   </Navbar>
 

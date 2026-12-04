@@ -28,6 +28,15 @@ const searchIndex = new Flexsearch.Document({
   tokenize: "full",
 });
 
+const articleSearchIndex = new Flexsearch.Document({
+  cache: 100,
+  document: {
+    index: ["title", "description", "tags"],
+    store: ["title", "slug", "description"],
+  },
+  tokenize: "full",
+});
+
 /**
  * Main Search Component Island
  * Integrates FlexSearch indexing with dictionary entries,
@@ -36,11 +45,16 @@ const searchIndex = new Flexsearch.Document({
  * @component
  * @param {Object} props
  * @param {"sm" | "md"} props.triggerSize - Size of the search trigger
- * @param {MarkdownInstance<Record<string, any>>[]} props.dictionary - Words to index and search
+ * @param {{
+ *   dictionary: MarkdownInstance<Record<string, any>>[],
+ *   articles?: MarkdownInstance<Record<string, any>>[]
+ * }} props.content - Dictionary and article collections to index and search
  * @returns {JSX.Element}
  */
-export default function Search({ triggerSize, dictionary }) {
+export default function Search({ triggerSize, content }) {
   const isSearchOpen = useStore($isSearchOpen);
+  const dictionary = content?.dictionary ?? [];
+  const articles = content?.articles ?? [];
 
   for (const word of dictionary) {
     searchIndex.add({
@@ -51,6 +65,16 @@ export default function Search({ triggerSize, dictionary }) {
       id: word.id,
       title: word.data.title,
       slug: buildWordPathname(buildWordSlug(word.id)),
+    });
+  }
+
+  for (const article of articles) {
+    articleSearchIndex.add({
+      id: article.id,
+      title: article.data.title,
+      description: article.data.description,
+      tags: (article.data.tags ?? []).join(" "),
+      slug: `/articles/${encodeURIComponent(article.id)}`,
     });
   }
 
@@ -194,11 +218,22 @@ function SearchDialog() {
   const isSearchOpen = useStore($isSearchOpen);
   const [cursor, setCursor] = useState(-1);
   const [searchTerm, setSearchTerm] = useState("");
-  const [searchResult, setSearchResult] = useState([]);
+  const [dictionarySearchResult, setDictionarySearchResult] = useState([]);
+  const [articleSearchResult, setArticleSearchResult] = useState([]);
 
   useEffect(() => {
-    const [search] = searchIndex.search(searchTerm, { enrich: true });
-    setSearchResult(search?.result);
+    if (!searchTerm) {
+      setDictionarySearchResult([]);
+      setArticleSearchResult([]);
+      return;
+    }
+
+    const [dictionarySearch] = searchIndex.search(searchTerm, { enrich: true });
+    const [articleSearch] = articleSearchIndex.search(searchTerm, {
+      enrich: true,
+    });
+    setDictionarySearchResult(dictionarySearch?.result ?? []);
+    setArticleSearchResult(articleSearch?.result ?? []);
   }, [searchTerm]);
 
   // Escape - keybind
@@ -217,18 +252,16 @@ function SearchDialog() {
   function handleKeyboardCtrl(e) {
     // Results count - if no results, but search term exists, allow AskJAI search option cursor navigation
     const resultsCount =
-      searchResult?.length || (searchTerm.length >= 1 ? 1 : 0);
+      (dictionarySearchResult?.length ?? 0) +
+      (articleSearchResult?.length ?? 0) +
+      (searchTerm.length >= 1 && dictionarySearchResult?.length === 0 ? 1 : 0);
     if (resultsCount && e.key === "ArrowUp") {
       e.preventDefault();
-      setCursor(
-        cursor === 0 ? Math.min(resultsCount - 1, resultsCount) : cursor - 1,
-      );
+      setCursor(cursor <= 0 ? resultsCount - 1 : cursor - 1);
     }
     if (resultsCount && e.key === "ArrowDown") {
       e.preventDefault();
-      setCursor(
-        cursor === Math.min(resultsCount - 1, resultsCount) ? 0 : cursor + 1,
-      );
+      setCursor(cursor >= resultsCount - 1 ? 0 : cursor + 1);
     }
     if (resultsCount && e.key === "Enter") {
       e.preventDefault();
@@ -298,7 +331,10 @@ function SearchDialog() {
             <SearchInfo />
           ) : (
             <SearchResult
-              result={searchResult}
+              result={{
+                dictionary: dictionarySearchResult,
+                articles: articleSearchResult,
+              }}
               cursor={cursor}
               searchTerm={searchTerm}
             />
@@ -321,7 +357,7 @@ function SearchDialog() {
  */
 const SearchInfo = () => (
   <p className="block w-full text-sm md:text-base px-2 py-1 md:px-4 md:py-2 text-slate-500 font-normal leading-6">
-    Type a word to search
+    Type a word or article to search
   </p>
 );
 
@@ -338,43 +374,94 @@ const SearchInfo = () => (
  * @param {string} props.searchTerm - Current search input
  * @returns {JSX.Element}
  */
-function SearchResult({ result = [], cursor, searchTerm }) {
+function SearchResult({
+  result = { dictionary: [], articles: [] },
+  cursor,
+  searchTerm,
+}) {
   const router = useRouter();
+  const dictionaryResult = result.dictionary ?? [];
+  const articleResult = result.articles ?? [];
+
+  const renderDictionaryResult = dictionaryResult.map(({ doc }, i) => (
+    <a
+      key={i}
+      href={doc.slug}
+      onClick={(e) => {
+        e.preventDefault();
+        router.push(e.currentTarget.href);
+      }}
+      className={`${cursor === i && "bg-gray-100 _cursor"} flex items-center justify-between no-underline w-full p-2 md:p-4 hover:bg-gray-100`}
+    >
+      <span>{doc.title}</span>
+      <span>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+          strokeWidth={1.5}
+          stroke="currentColor"
+          className="w-2.5 h-2.5 md:w-4 md:h-4"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="m8.25 4.5 7.5 7.5-7.5 7.5"
+          />
+        </svg>
+      </span>
+    </a>
+  ));
+
+  const hasDictionaryFallback =
+    dictionaryResult.length < 1 && searchTerm.length >= 1;
+  const articleOffset =
+    dictionaryResult.length + (hasDictionaryFallback ? 1 : 0);
+  const renderArticleResult = articleResult.map(({ doc }, i) => (
+    <a
+      key={`article-${i}`}
+      href={doc.slug}
+      onClick={(event) => {
+        event.preventDefault();
+        router.push(event.currentTarget.href);
+      }}
+      className={`${cursor === articleOffset + i && "bg-gray-100 _cursor"} flex flex-col gap-1 no-underline w-full p-2 md:p-4 hover:bg-gray-100`}
+    >
+      <span className="font-medium">{doc.title}</span>
+      {doc.description && (
+        <span className="line-clamp-2 text-sm text-gray-500">
+          {doc.description}
+        </span>
+      )}
+    </a>
+  ));
 
   return (
     <div className="block w-full text-sm md:text-base overflow-y-auto scrollbar">
-      {result.length < 1 && searchTerm.length >= 1 ? (
-        <SearchWithJAI word={searchTerm} cursor={cursor} />
-      ) : (
-        result.map(({ doc }, i) => (
-          <a
-            key={i}
-            href={doc.slug}
-            onClick={(e) => {
-              e.preventDefault();
-              router.push(e.currentTarget.href);
-            }}
-            className={`${cursor === i && "bg-gray-100 _cursor"} flex items-center justify-between no-underline w-full p-2 md:p-4 hover:bg-gray-100`}
-          >
-            <span>{doc.title}</span>
-            <span>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="w-2.5 h-2.5 md:w-4 md:h-4"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="m8.25 4.5 7.5 7.5-7.5 7.5"
-                />
-              </svg>
-            </span>
-          </a>
-        ))
+      {dictionaryResult.length > 0 && (
+        <section>
+          <h2 className="px-2 pt-2 text-xs font-semibold uppercase text-gray-500 md:px-4">
+            Dictionary
+          </h2>
+          {renderDictionaryResult}
+        </section>
+      )}
+
+      {hasDictionaryFallback && (
+        <SearchWithJAI word={searchTerm} cursor={cursor === 0 ? 0 : -1} />
+      )}
+
+      {articleResult.length > 0 && (
+        <section>
+          <h2 className="px-2 pt-2 text-xs font-semibold uppercase text-gray-500 md:px-4">
+            Articles
+          </h2>
+          {renderArticleResult}
+        </section>
+      )}
+
+      {articleResult.length < 1 && searchTerm.length >= 1 && (
+        <p className="px-2 py-2 text-gray-500 md:px-4">No articles found</p>
       )}
     </div>
   );

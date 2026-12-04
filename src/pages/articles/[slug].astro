@@ -18,6 +18,7 @@ export async function getStaticPaths() {
 const { article } = Astro.props;
 const { Content } = await render(article);
 const dictionary = await getCollection("dictionary");
+const articles = await getCollection("articles");
 const relatedWords = article.data.relatedWords.flatMap((slug) => {
   const word = dictionary.find((entry) => buildWordSlug(entry.id) === slug);
   return word ? [{ slug, title: word.data.title }] : [];
@@ -40,7 +41,7 @@ const authorUrl =
 >
   <Navbar returnNav={{ label: "Back to Articles", location: "/articles" }}>
     <div class="ml-auto">
-      <Search triggerSize="sm" dictionary={dictionary} client:load />
+      <Search triggerSize="sm" content={{ dictionary, articles }} client:load />
     </div>
   </Navbar>
 

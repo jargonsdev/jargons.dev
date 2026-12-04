@@ -49,7 +49,7 @@ const remainingArticles =
     </div>
   </Navbar>
 
-  <main class="mx-auto max-w-screen-lg px-5 pb-20 pt-10 md:pt-16">
+  <main class="mx-auto max-w-screen-lg p-5 md:pt-10">
     <h1 class="sr-only">Articles</h1>
     {
       articles.length === 0 ? (
@@ -57,7 +57,7 @@ const remainingArticles =
       ) : (
         <>
           {currentPage === 1 && (
-            <section class="grid gap-6 lg:grid-cols-2">
+            <section class="grid gap-6 lg:grid-cols-2 mb-10">
               <article>
                 <a
                   href={`/articles/${encodeURIComponent(leadArticle.id)}`}
@@ -138,8 +138,8 @@ const remainingArticles =
           )}
 
           {remainingArticles.length > 0 && (
-            <section class="mt-12 border-t border-gray-200 pt-7">
-              <h2 class="mb-2 text-xl font-bold">More articles</h2>
+            <section class="relative border-t border-gray-200 pt-7">
+              <h2 class="absolute -top-4 left-0 mb-2 text-xl font-bold bg-white pr-4">More articles</h2>
               <ol class="divide-y divide-gray-200">
                 {remainingArticles.map((article) => (
                   <li class="py-6">

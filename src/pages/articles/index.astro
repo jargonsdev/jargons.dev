@@ -26,8 +26,8 @@ const remainingArticles = articles.slice(4);
       class="w-full flex items-center justify-between md:border-l md:border-gray-100 md:ml-4"
     >
       <div class="flex items-center space-x-2 ml-4">
-        <ArticleIcon class="size-8 drop-shadow" />
-        <span class="hidden md:block text-2xl font-head font-bold ml-4">
+        <ArticleIcon class="size-8" />
+        <span class="hidden lg:block text-2xl font-head font-bold ml-4">
           Articles
         </span>
       </div>
@@ -66,7 +66,7 @@ const remainingArticles = articles.slice(4);
                         leadArticle.data.author.github}
                     </span>
                   </div>
-                  <h2 class="mt-3 max-w-xl text-xl font-bold line-clamp-2 leading-tight md:text-2xl">
+                  <h2 class="mt-3 max-w-xl text-xl font-bold line-clamp-2 leading-tighter md:text-2xl">
                     {leadArticle.data.title}
                   </h2>
                   <p class="mt-3 max-w-2xl text-sm leading-6 text-white/70 md:text-base">
@@ -106,7 +106,7 @@ const remainingArticles = articles.slice(4);
                         <h2 class="mt-2 text-base font-bold leading-snug md:text-xl">
                           <a
                             href={`/articles/${encodeURIComponent(article.id)}`}
-                            class="text-black no-underline hover:underline"
+                            class="text-black no-underline hover:underline tracking-tighter"
                           >
                             {article.data.title}
                           </a>

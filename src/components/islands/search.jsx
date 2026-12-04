@@ -92,7 +92,7 @@ function SearchTrigger({ size = "md" }) {
   if (size === "sm")
     return (
       <div onClick={() => $isSearchOpen.set(!isSearchOpen)}>
-        <div className="relative w-56 text-sm hidden @lg:flex items-center justify-between border pl-2.5 p-1 space-x-2 border-gray-400 rounded-xl cursor-text">
+        <div className="relative w-56 text-sm hidden @2xl:flex items-center justify-between border pl-2.5 p-1 space-x-2 border-gray-400 rounded-xl cursor-text">
           <div className="flex items-center text-gray-400 space-x-2">
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -120,7 +120,7 @@ function SearchTrigger({ size = "md" }) {
             )}
           </kbd>
         </div>
-        <button className="flex @lg:hidden font-bold">
+        <button className="flex @2xl:hidden font-bold">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             fill="none"

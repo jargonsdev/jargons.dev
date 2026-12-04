@@ -4,6 +4,7 @@ export default function articleFileTemplate(article) {
   const {
     title,
     description,
+    canonicalUrl,
     publishedAt,
     author,
     cover,
@@ -14,12 +15,14 @@ export default function articleFileTemplate(article) {
   const frontmatter = {
     title,
     description,
+    canonicalUrl,
     publishedAt,
     author: { ...author },
     cover: { url: cover.url, alt: cover.alt },
     tags,
     relatedWords,
   };
+  if (!frontmatter.canonicalUrl?.trim()) delete frontmatter.canonicalUrl;
   for (const field of ["name", "github", "url"]) {
     if (!frontmatter.author[field]?.trim()) delete frontmatter.author[field];
   }

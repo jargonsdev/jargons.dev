@@ -49,14 +49,14 @@ export default function EditorPreview({
 
             <div className="cursor-not-allowed">
               <div className="relative w-56 text-sm hidden @md:flex items-center justify-between border pl-2.5 p-1 space-x-2 border-gray-400 rounded-xl">
-                <div className="flex items-center text-gray-400 space-x-2">
+                <div className="flex items-center text-gray-400 space-x-2 overflow-hidden">
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"
                     viewBox="0 0 24 24"
                     strokeWidth="1.5"
                     stroke="currentColor"
-                    className="w-5 h-5"
+                    className="flex-none w-5 h-5"
                   >
                     <path
                       strokeLinecap="round"

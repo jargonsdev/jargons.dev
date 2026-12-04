@@ -23,6 +23,11 @@ const articles = defineCollection({
   schema: z.object({
     title: z.string().min(1),
     description: z.string().min(1),
+    canonicalUrl: z
+      .string()
+      .url()
+      .refine((value) => /^https?:\/\//i.test(value))
+      .optional(),
     publishedAt: z.coerce.date(),
     author: z
       .object({

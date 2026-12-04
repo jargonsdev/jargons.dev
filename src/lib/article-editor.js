@@ -13,6 +13,7 @@ import {
  * @property {string} title
  * @property {string} slug
  * @property {string} description
+ * @property {string} [canonicalUrl]
  * @property {string} publishedAt
  * @property {{ name?: string, github?: string, url?: string }} author
  * @property {{ url: string, alt: string }} cover

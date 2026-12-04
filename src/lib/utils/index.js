@@ -201,6 +201,14 @@ export function getArticleDraftErrors(article) {
   }
 
   if (
+    article.canonicalUrl != null &&
+    article.canonicalUrl !== "" &&
+    !isHttpUrl(article.canonicalUrl)
+  ) {
+    errors.canonicalUrl = "Canonical links must use http or https.";
+  }
+
+  if (
     typeof article.publishedAt !== "string" ||
     !/^\d{4}-\d{2}-\d{2}$/.test(article.publishedAt) ||
     Number.isNaN(Date.parse(`${article.publishedAt}T00:00:00.000Z`)) ||

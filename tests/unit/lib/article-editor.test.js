@@ -49,6 +49,15 @@ describe("article draft validation", () => {
     });
   });
 
+  it("rejects invalid canonical URLs", () => {
+    expect(
+      getArticleDraftErrors({
+        ...validArticle,
+        canonicalUrl: "javascript:alert(1)",
+      }).canonicalUrl,
+    ).toEqual(expect.any(String));
+  });
+
   it("rejects malformed dates and URLs without a valid HTTP host", () => {
     expect(
       getArticleDraftErrors({
@@ -96,6 +105,7 @@ describe("article serialization", () => {
       ...validArticle,
       title: 'A "singleton": one instance',
       description: "A guide: what to share\nand when.",
+      canonicalUrl: "https://example.com/articles/singleton",
       author: {
         name: "Demo Author",
         github: "",
@@ -107,6 +117,7 @@ describe("article serialization", () => {
     expect(data).toEqual({
       title: article.title,
       description: article.description,
+      canonicalUrl: article.canonicalUrl,
       publishedAt: article.publishedAt,
       author: { name: "Demo Author", url: "https://example.com/author" },
       cover: article.cover,

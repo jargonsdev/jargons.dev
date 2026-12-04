@@ -63,6 +63,7 @@ function createArticleDraft(authorLogin, initialArticle = {}) {
     title: "",
     slug: "",
     description: "",
+    canonicalUrl: "",
     publishedAt: new Date().toISOString().slice(0, 10),
     author: { github: authorLogin ?? "", name: "" },
     cover: { url: "", alt: "" },
@@ -231,6 +232,7 @@ function Editor({
   });
   const optionFieldNames = [
     "description",
+    "canonicalUrl",
     "publishedAt",
     "author",
     "authorUrl",
@@ -496,6 +498,18 @@ function Editor({
                     updateArticle({ description: event.currentTarget.value })
                   }
                   className="w-full resize-y rounded-lg border border-gray-300 px-3 py-2 font-normal"
+                />
+              </label>
+              <label className="space-y-1 text-sm font-medium md:col-span-2">
+                <span>Canonical URL (optional)</span>
+                <input
+                  type="url"
+                  value={article.canonicalUrl ?? ""}
+                  onChange={(event) =>
+                    updateArticle({ canonicalUrl: event.currentTarget.value })
+                  }
+                  placeholder="https://example.com/original-article"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"
                 />
               </label>
               <label className="space-y-1 text-sm font-medium">

@@ -118,14 +118,14 @@ function SearchTrigger({ size = "md" }) {
     return (
       <div onClick={() => $isSearchOpen.set(!isSearchOpen)}>
         <div className="relative w-56 text-sm hidden @2xl:flex items-center justify-between border pl-2.5 p-1 space-x-2 border-gray-400 rounded-xl cursor-text">
-          <div className="flex items-center text-gray-400 space-x-2">
+          <div className="flex items-center text-gray-400 space-x-2 overflow-hidden">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
               viewBox="0 0 24 24"
               strokeWidth="1.5"
               stroke="currentColor"
-              className="w-5 h-5"
+              className="flex-none w-5 h-5"
             >
               <path
                 strokeLinecap="round"
@@ -133,7 +133,9 @@ function SearchTrigger({ size = "md" }) {
                 d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
               />
             </svg>
-            <span className="focus:outline-none truncate">Search word</span>
+            <span className="focus:outline-none truncate">
+              Search words, concepts, articles...
+            </span>
           </div>
           <kbd className="text-gray-600 py-1 px-2 rounded-lg border border-gray-400 ml-auto bg-gray-100">
             {isMacOS ? (
@@ -185,7 +187,7 @@ function SearchTrigger({ size = "md" }) {
           />
         </svg>
         <span className="focus:outline-none text-sm sm:text-base md:text-lg truncate">
-          Search words
+          Search words, concepts, articles...
         </span>
       </div>
       <kbd className="text-gray-600 rounded-lg p-1 md:px-4 md:py-2 text-sm sm:text-base border border-gray-400 bg-gray-100">
@@ -229,7 +231,9 @@ function SearchDialog() {
       return;
     }
 
-    const [dictionarySearch] = dictionarySearchIndex.search(searchTerm, { enrich: true });
+    const [dictionarySearch] = dictionarySearchIndex.search(searchTerm, {
+      enrich: true,
+    });
     const [articleSearch] = articleSearchIndex.search(searchTerm, {
       enrich: true,
     });
@@ -358,7 +362,7 @@ function SearchDialog() {
  */
 const SearchInfo = () => (
   <p className="block w-full text-sm md:text-base px-2 py-1 md:px-4 md:py-2 text-slate-500 font-normal leading-6">
-    Type a word or article to search
+    Type a term to start searching
   </p>
 );
 

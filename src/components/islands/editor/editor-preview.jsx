@@ -65,7 +65,7 @@ export default function EditorPreview({
                     />
                   </svg>
                   <span className="focus:outline-none truncate">
-                    Search word
+                    Search words, concepts, articles...
                   </span>
                 </div>
                 <kbd className="text-gray-600 py-1 px-2 rounded-lg border border-gray-400 ml-auto bg-gray-100">

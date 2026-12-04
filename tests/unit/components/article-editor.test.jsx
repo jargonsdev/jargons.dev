@@ -178,7 +178,7 @@ describe("ArticleEditor", () => {
     expect(suggestion).toHaveTextContent("singleton");
 
     await act(async () => suggestion.click());
-    expect(words.value).toBe("singleton");
+    expect(words.value).toBe("singleton, ");
   });
 
   it("keeps metadata available in the options popup and restores focus on Escape", async () => {

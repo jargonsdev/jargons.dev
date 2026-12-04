@@ -605,9 +605,7 @@ function Editor({
                 />
               </label>
               <div className="relative space-y-1 text-sm font-medium">
-                <label htmlFor="related-dictionary-slugs">
-                  Related dictionary slugs
-                </label>
+                <label htmlFor="related-dictionary-slugs">Related word</label>
                 <input
                   id="related-dictionary-slugs"
                   value={article.relatedWordsInput}
@@ -681,8 +679,8 @@ function Editor({
                                       : "";
                                   updateArticle({
                                     relatedWordsInput: prefix
-                                      ? `${prefix} ${word.slug}`
-                                      : word.slug,
+                                      ? `${prefix} ${word.slug}, `
+                                      : `${word.slug}, `,
                                   });
                                   setIsRelatedWordPickerOpen(false);
                                 }}

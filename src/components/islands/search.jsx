@@ -19,23 +19,24 @@ import { $isSearchOpen } from "../../lib/stores/search.js";
 import { JAIWordSearchTrigger as SearchWithJAI } from "../../../apps/jai/components/word-search.jsx";
 
 // Create Search Index
-const searchIndex = new Flexsearch.Document({
-  cache: 100,
-  document: {
-    index: "title",
-    store: ["title", "slug"],
-  },
-  tokenize: "full",
-});
-
-const articleSearchIndex = new Flexsearch.Document({
-  cache: 100,
-  document: {
-    index: ["title", "description", "tags"],
-    store: ["title", "slug", "description"],
-  },
-  tokenize: "full",
-});
+const [dictionarySearchIndex, articleSearchIndex] = [
+  new Flexsearch.Document({
+    cache: 100,
+    document: {
+      index: "title",
+      store: ["title", "slug"],
+    },
+    tokenize: "full",
+  }),
+  new Flexsearch.Document({
+    cache: 100,
+    document: {
+      index: ["title", "description", "tags", "relatedWords"],
+      store: ["title", "slug", "description"],
+    },
+    tokenize: "full",
+  }),
+];
 
 /**
  * Main Search Component Island
@@ -57,7 +58,7 @@ export default function Search({ triggerSize, content }) {
   const articles = content?.articles ?? [];
 
   for (const word of dictionary) {
-    searchIndex.add({
+    dictionarySearchIndex.add({
       /**
        * `word.id` could be a `slug` or a `slug` with the `mdx` extension i.e. `word-id.mdx`
        * @see https://github.com/withastro/astro/issues/14073
@@ -228,7 +229,7 @@ function SearchDialog() {
       return;
     }
 
-    const [dictionarySearch] = searchIndex.search(searchTerm, { enrich: true });
+    const [dictionarySearch] = dictionarySearchIndex.search(searchTerm, { enrich: true });
     const [articleSearch] = articleSearchIndex.search(searchTerm, {
       enrich: true,
     });

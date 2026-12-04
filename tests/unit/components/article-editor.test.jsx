@@ -43,6 +43,16 @@ describe("ArticleEditor", () => {
     });
 
     expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(
+      container.querySelector('[data-testid="article-options-alert"]'),
+    ).toBeInTheDocument();
+    const optionsButton = container.querySelector(
+      '[aria-label="Article options"]',
+    );
+    expect(optionsButton).toHaveAttribute("data-alert-count");
+    expect(
+      Number(optionsButton.getAttribute("data-alert-count")),
+    ).toBeGreaterThan(0);
     await act(async () => {
       container.querySelector('[aria-label="Article options"]').click();
     });
@@ -79,6 +89,40 @@ describe("ArticleEditor", () => {
     expect(container.querySelector('[role="alert"]')).toHaveTextContent(
       "Enter an article title.",
     );
+  });
+
+  it("removes the options alert when required option fields are complete", async () => {
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+
+    await act(async () =>
+      root.render(
+        <ArticleEditor
+          authorLogin="writer"
+          initialArticle={{
+            title: "Complete article",
+            description: "A complete description.",
+            publishedAt: "2026-12-04",
+            author: { name: "Demo Author", github: "writer" },
+            cover: {
+              url: "https://example.com/cover.jpg",
+              alt: "Example cover",
+            },
+            tags: ["testing"],
+            relatedWords: ["singleton"],
+            content: "Article content",
+          }}
+        />,
+      ),
+    );
+
+    expect(
+      container.querySelector('[data-testid="article-options-alert"]'),
+    ).toBeNull();
+    expect(
+      container.querySelector('[aria-label="Article options"]'),
+    ).toBeInTheDocument();
   });
 
   it("retains separators and adds related words from dictionary suggestions", async () => {

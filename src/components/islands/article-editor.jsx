@@ -229,6 +229,19 @@ function Editor({
     tags: parseCommaSeparatedList(article.tagsInput),
     relatedWords: parseCommaSeparatedList(article.relatedWordsInput),
   });
+  const optionFieldNames = [
+    "description",
+    "publishedAt",
+    "author",
+    "authorUrl",
+    "coverUrl",
+    "coverAlt",
+    "tags",
+    "relatedWords",
+  ];
+  const missingOptionFields = optionFieldNames.filter(
+    (field) => validationErrors[field],
+  );
 
   useEffect(() => {
     if (!isOptionsOpen) return;
@@ -379,14 +392,19 @@ function Editor({
           aria-label="Article options"
           aria-expanded={isOptionsOpen}
           aria-controls="article-options"
-          title="Article options"
+          data-alert-count={missingOptionFields.length || undefined}
+          title={
+            missingOptionFields.length > 0
+              ? `${missingOptionFields.length} article option field${missingOptionFields.length === 1 ? "" : "s"} need attention`
+              : "Article options"
+          }
           onClick={() => {
             setIsOptionsOpen((open) => {
               if (open) setIsRelatedWordPickerOpen(false);
               return !open;
             });
           }}
-          className="absolute right-5 top-0 flex size-8 items-center justify-center rounded text-gray-700 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500"
+          className="absolute right-5 top-0 flex size-8 items-center justify-center rounded text-gray-700 bg-gray-100 hover:bg-black hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500"
         >
           <svg
             viewBox="0 0 24 24"
@@ -402,6 +420,23 @@ function Editor({
             <circle cx="17" cy="17" r="3" />
             <circle cx="7" cy="7" r="3" />
           </svg>
+          {missingOptionFields.length > 0 && (
+            <div className="absolute -right-1 -top-1 flex items-center justify-center">
+              <div className="absolute rounded-full size-5 bg-red-700 animate-ping" />
+              <svg
+                data-testid="article-options-alert"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="flex size-4 text-red-600"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12ZM12 8.25a.75.75 0 0 1 .75.75v3.75a.75.75 0 0 1-1.5 0V9a.75.75 0 0 1 .75-.75Zm0 8.25a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </div>
+          )}
         </button>
         {isOptionsOpen && (
           <div

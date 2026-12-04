@@ -81,11 +81,21 @@ describe("ArticleEditor", () => {
     );
   });
 
-  it("retains separators while entering multiple tags and related words", async () => {
+  it("retains separators and adds related words from dictionary suggestions", async () => {
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
-    await act(async () => root.render(<ArticleEditor authorLogin="writer" />));
+    await act(async () =>
+      root.render(
+        <ArticleEditor
+          authorLogin="writer"
+          dictionary={[
+            { title: "Singleton", slug: "singleton" },
+            { title: "Tuple", slug: "tuple" },
+          ]}
+        />,
+      ),
+    );
 
     await act(async () => {
       container.querySelector('[aria-label="Article options"]').click();
@@ -95,9 +105,7 @@ describe("ArticleEditor", () => {
     const tags = labels
       .find((label) => label.textContent.includes("Tags"))
       .querySelector("input");
-    const words = labels
-      .find((label) => label.textContent.includes("Related dictionary slugs"))
-      .querySelector("input");
+    const words = container.querySelector("#related-dictionary-slugs");
     const setValue = Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
       "value",
@@ -113,6 +121,20 @@ describe("ArticleEditor", () => {
       });
       expect(input.value).toBe(value);
     }
+
+    await act(async () => {
+      setValue.call(words, "");
+      words.dispatchEvent(new Event("input", { bubbles: true }));
+      setValue.call(words, "sin");
+      words.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    const suggestion = document.querySelector('[role="option"]');
+    expect(suggestion).toHaveTextContent("Singleton");
+    expect(suggestion).toHaveTextContent("singleton");
+
+    await act(async () => suggestion.click());
+    expect(words.value).toBe("singleton");
   });
 
   it("keeps metadata available in the options popup and restores focus on Escape", async () => {

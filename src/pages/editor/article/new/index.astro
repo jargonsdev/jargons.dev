@@ -6,6 +6,8 @@ import ArticleEditor, {
   TogglePreview,
 } from "../../../../components/islands/article-editor.jsx";
 import doAuth from "../../../../lib/actions/do-auth.js";
+import { getCollection } from "astro:content";
+import { buildWordSlug } from "../../../../lib/utils/index.js";
 
 const {
   url: { pathname },
@@ -14,6 +16,11 @@ const {
 const { isAuthed, authedData: userData } = await doAuth(Astro);
 if (!isAuthed || !userData)
   return redirect(`/login?return_to=${encodeURIComponent(pathname)}`);
+
+const dictionary = (await getCollection("dictionary")).map((word) => ({
+  title: word.data.title,
+  slug: buildWordSlug(word.id),
+}));
 ---
 
 <BaseLayout
@@ -46,6 +53,10 @@ if (!isAuthed || !userData)
   </Navbar>
 
   <main class="flex min-h-0 grow px-3 pb-20 md:px-6 lg:pb-4">
-    <ArticleEditor authorLogin={userData.login} client:load />
+    <ArticleEditor
+      authorLogin={userData.login}
+      dictionary={JSON.stringify(dictionary)}
+      client:load
+    />
   </main>
 </BaseLayout>

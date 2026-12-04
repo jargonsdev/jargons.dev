@@ -10,9 +10,11 @@ import doAuth from "../../../../lib/actions/do-auth.js";
 import app from "../../../../lib/octokit/app.js";
 import { decrypt } from "../../../../lib/utils/crypto.js";
 import {
+  buildWordSlug,
   getArticleFilePath,
   getRepoParts,
 } from "../../../../lib/utils/index.js";
+import { getCollection } from "astro:content";
 import { CONTENT_REPO_DETAILS } from "../../../../../constants.js";
 
 const { pathname } = Astro.url;
@@ -75,6 +77,11 @@ if (
 ) {
   return new Response("Article metadata unavailable", { status: 502 });
 }
+const dictionary = (await getCollection("dictionary")).map((word) => ({
+  title: word.data.title,
+  slug: buildWordSlug(word.id),
+}));
+
 const initialArticle = {
   ...parsed.data,
   title: parsed.data.title,
@@ -117,6 +124,7 @@ const initialArticle = {
       authorLogin={userData.login}
       initialArticle={initialArticle}
       metadata={{ path, sha: file.sha }}
+      dictionary={JSON.stringify(dictionary)}
       client:load
     />
   </main>

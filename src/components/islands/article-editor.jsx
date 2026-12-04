@@ -6,6 +6,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useStore } from "@nanostores/react";
 import useEditor from "../../lib/hooks/use-editor.js";
 import {
@@ -84,14 +85,40 @@ function parseCommaSeparatedList(value) {
 }
 
 /**
- * Main Article Editor Component - Island
+ * @typedef {{ title: string, slug: string }} DictionaryWord
  */
-export default function ArticleEditor({
-  authorLogin,
-  action = "new",
-  initialArticle = {},
-  metadata = {},
-}) {
+
+/**
+ * @typedef {{
+ *   authorLogin?: string,
+ *   action?: "new" | "edit",
+ *   initialArticle?: object,
+ *   metadata?: object,
+ *   dictionary?: string | DictionaryWord[]
+ * }} ArticleEditorProps
+ */
+
+/**
+ * Main Article Editor Component - Island
+ * @param {ArticleEditorProps} props
+ */
+export default function ArticleEditor(props) {
+  const {
+    authorLogin,
+    action = "new",
+    initialArticle = {},
+    metadata = {},
+  } = props;
+  let dictionary = [];
+  if (typeof props.dictionary === "string") {
+    try {
+      dictionary = JSON.parse(props.dictionary);
+    } catch {
+      dictionary = [];
+    }
+  } else if (Array.isArray(props.dictionary)) {
+    dictionary = props.dictionary;
+  }
   const [article, setArticle] = useState(() =>
     createArticleDraft(authorLogin, initialArticle),
   );
@@ -152,6 +179,7 @@ export default function ArticleEditor({
         initialArticle={initialArticle}
         metadata={metadata}
         draftKey={draftKey}
+        dictionary={dictionary}
         className={`${isPreviewVisible ? "hidden" : "flex"} min-h-0 w-full flex-1 flex-col py-5 lg:!flex lg:w-1/2 lg:border-r`}
       />
       <EditorPreview
@@ -175,6 +203,7 @@ function Editor({
   initialArticle,
   metadata,
   draftKey,
+  dictionary,
   className,
 }) {
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
@@ -184,6 +213,12 @@ function Editor({
   const isSubmitting = isSubmitLoading || isSubmitted;
   const optionsRef = useRef(null);
   const optionsButtonRef = useRef(null);
+  const [isRelatedWordPickerOpen, setIsRelatedWordPickerOpen] = useState(false);
+  const [relatedWordPickerPosition, setRelatedWordPickerPosition] = useState({
+    top: 0,
+    left: 0,
+    width: 0,
+  });
   const articleSlug =
     action === "edit"
       ? initialArticle.slug
@@ -202,25 +237,44 @@ function Editor({
 
     function handlePointerDown(event) {
       if (
+        event.target instanceof Element &&
+        event.target.closest("[data-related-word-picker]")
+      ) {
+        return;
+      }
+
+      if (
         !optionsRef.current?.contains(event.target) &&
         !optionsButtonRef.current?.contains(event.target)
       ) {
         setIsOptionsOpen(false);
+        setIsRelatedWordPickerOpen(false);
       }
     }
 
     function handleKeyDown(event) {
       if (event.key === "Escape") {
         setIsOptionsOpen(false);
+        setIsRelatedWordPickerOpen(false);
         optionsButtonRef.current?.focus();
       }
     }
 
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
+
+    function handleDialogScroll() {
+      setIsRelatedWordPickerOpen(false);
+    }
+
+    optionsRef.current?.addEventListener("scroll", handleDialogScroll);
+    window.addEventListener("resize", handleDialogScroll);
+
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
+      optionsRef.current?.removeEventListener("scroll", handleDialogScroll);
+      window.removeEventListener("resize", handleDialogScroll);
     };
   }, [isOptionsOpen]);
 
@@ -326,22 +380,27 @@ function Editor({
           aria-expanded={isOptionsOpen}
           aria-controls="article-options"
           title="Article options"
-          onClick={() => setIsOptionsOpen((open) => !open)}
+          onClick={() => {
+            setIsOptionsOpen((open) => {
+              if (open) setIsRelatedWordPickerOpen(false);
+              return !open;
+            });
+          }}
           className="absolute right-5 top-0 flex size-8 items-center justify-center rounded text-gray-700 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500"
         >
           <svg
-            aria-hidden="true"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.5"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
             className="size-5"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M4 7h10m4 0h2M4 17h2m4 0h10M14 4v6M10 14v6"
-            />
+            <path d="M14 17H5" />
+            <path d="M19 7h-9" />
+            <circle cx="17" cy="17" r="3" />
+            <circle cx="7" cy="7" r="3" />
           </svg>
         </button>
         {isOptionsOpen && (
@@ -350,14 +409,14 @@ function Editor({
             id="article-options"
             role="dialog"
             aria-labelledby="article-options-title"
-            className="absolute right-0 top-full z-30 mt-2 max-h-[70vh] w-[min(90vw,32rem)] overflow-y-auto rounded-lg border border-gray-200 bg-white p-5 shadow-xl"
+            className="absolute right-0 top-full z-30 mt-2 mr-2 max-h-[70vh] w-[min(90vw,40rem)] overflow-y-auto rounded-lg border border-gray-200 bg-white p-5 shadow-xl scrollbar"
           >
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2
                 id="article-options-title"
                 className="text-base font-semibold"
               >
-                Article options
+                Options
               </h2>
               <button
                 type="button"
@@ -365,6 +424,7 @@ function Editor({
                 title="Close article options"
                 onClick={() => {
                   setIsOptionsOpen(false);
+                  setIsRelatedWordPickerOpen(false);
                   optionsButtonRef.current?.focus();
                 }}
                 className="flex size-8 items-center justify-center rounded hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-black"
@@ -509,18 +569,102 @@ function Editor({
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"
                 />
               </label>
-              <label className="space-y-1 text-sm font-medium">
-                <span>Related dictionary slugs</span>
+              <div className="relative space-y-1 text-sm font-medium">
+                <label htmlFor="related-dictionary-slugs">
+                  Related dictionary slugs
+                </label>
                 <input
+                  id="related-dictionary-slugs"
                   value={article.relatedWordsInput}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    const nextValue = event.currentTarget.value;
+                    const query = nextValue.split(",").at(-1).trim();
                     updateArticle({
-                      relatedWordsInput: event.currentTarget.value,
-                    })
-                  }
+                      relatedWordsInput: nextValue,
+                    });
+                    if (query.length > 0) {
+                      const rect = event.currentTarget.getBoundingClientRect();
+                      setRelatedWordPickerPosition({
+                        top: rect.bottom + 4,
+                        left: rect.left,
+                        width: rect.width,
+                      });
+                    }
+                    setIsRelatedWordPickerOpen(query.length > 0);
+                  }}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm font-normal"
                 />
-              </label>
+                {isRelatedWordPickerOpen &&
+                  (() => {
+                    const selectedSlugs = parseCommaSeparatedList(
+                      article.relatedWordsInput,
+                    );
+                    const currentQuery = article.relatedWordsInput
+                      .split(",")
+                      .at(-1)
+                      .trim()
+                      .toLowerCase();
+                    const suggestions = dictionary
+                      .filter((word) => {
+                        if (selectedSlugs.includes(word.slug)) return false;
+                        if (!currentQuery) return true;
+                        return (
+                          word.title.toLowerCase().includes(currentQuery) ||
+                          word.slug.toLowerCase().includes(currentQuery)
+                        );
+                      })
+                      .slice(0, 6);
+
+                    return currentQuery && suggestions.length > 0
+                      ? createPortal(
+                          <div
+                            data-related-word-picker
+                            role="listbox"
+                            aria-label="Dictionary word suggestions"
+                            className="fixed z-[100] max-h-48 overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
+                            style={{
+                              top: relatedWordPickerPosition.top,
+                              left: relatedWordPickerPosition.left,
+                              width: relatedWordPickerPosition.width,
+                            }}
+                          >
+                            {suggestions.map((word) => (
+                              <button
+                                key={word.slug}
+                                type="button"
+                                role="option"
+                                aria-selected="false"
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={() => {
+                                  const lastComma =
+                                    article.relatedWordsInput.lastIndexOf(",");
+                                  const prefix =
+                                    lastComma >= 0
+                                      ? article.relatedWordsInput
+                                          .slice(0, lastComma + 1)
+                                          .trimEnd()
+                                      : "";
+                                  updateArticle({
+                                    relatedWordsInput: prefix
+                                      ? `${prefix} ${word.slug}`
+                                      : word.slug,
+                                  });
+                                  setIsRelatedWordPickerOpen(false);
+                                }}
+                                className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left font-normal hover:bg-gray-100"
+                              >
+                                <span className="truncate">{word.title}</span>
+                                <span className="truncate font-mono text-xs text-gray-500">
+                                  {word.slug}
+                                </span>
+                              </button>
+                            ))}
+                          </div>,
+                          document.body,
+                        )
+                      : null;
+                  })()}
+              </div>
             </div>
           </div>
         )}

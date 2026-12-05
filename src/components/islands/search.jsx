@@ -436,14 +436,34 @@ function SearchResult({
         event.preventDefault();
         router.push(event.currentTarget.href);
       }}
-      className={`${cursor === articleOffset + i && "bg-gray-100 _cursor"} flex flex-col gap-1 no-underline w-full p-2 md:p-4 hover:bg-gray-100`}
+      className={`${cursor === articleOffset + i && "bg-gray-100 _cursor"} flex flex-col no-underline w-full p-2 md:p-4 hover:bg-gray-100`}
     >
-      <span className="font-medium">{doc.title}</span>
-      {doc.description && (
-        <span className="line-clamp-2 text-sm text-gray-500">
-          {doc.description}
+      <span className="flex items-center justify-between">
+        <span className="font-medium truncate">{doc.title}</span>
+        <span>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+            stroke="currentColor"
+            className="w-2.5 h-2.5 md:w-4 md:h-4"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="m8.25 4.5 7.5 7.5-7.5 7.5"
+            />
+          </svg>
         </span>
-      )}
+      </span>
+      <span>
+        {doc.description && (
+          <span className="line-clamp-1 text-sm text-gray-500">
+            {doc.description}
+          </span>
+        )}
+      </span>
     </a>
   ));
 
@@ -451,10 +471,18 @@ function SearchResult({
     <div className="block w-full text-sm md:text-base overflow-y-auto scrollbar">
       {dictionaryResult.length > 0 && (
         <section>
-          <h2 className="px-2 pt-2 text-xs font-semibold uppercase text-gray-500 md:px-4">
-            Dictionary
-          </h2>
-          {renderDictionaryResult}
+          <div className="relative border-t border-gray-200 mt-5 mx-2 md:mx-4">
+            <h2 className="absolute -top-3 left-0 inline-flex items-center gap-1.5 bg-white pr-3 text-xs font-semibold uppercase text-gray-500">
+              <img
+                src="/dictionary.svg"
+                alt=""
+                aria-hidden="true"
+                className="size-5"
+              />
+              Dictionary
+            </h2>
+          </div>
+          <div className="pt-3">{renderDictionaryResult}</div>
         </section>
       )}
 
@@ -464,15 +492,19 @@ function SearchResult({
 
       {articleResult.length > 0 && (
         <section>
-          <h2 className="px-2 pt-2 text-xs font-semibold uppercase text-gray-500 md:px-4">
-            Articles
-          </h2>
-          {renderArticleResult}
+          <div className="relative border-t border-gray-200 mt-5 mx-2 md:mx-4">
+            <h2 className="absolute -top-3 left-0 inline-flex items-center gap-1.5 bg-white pr-3 text-xs font-semibold uppercase text-gray-500">
+              <img
+                src="/articles.svg"
+                alt=""
+                aria-hidden="true"
+                className="size-5"
+              />
+              Articles
+            </h2>
+          </div>
+          <div className="pt-3">{renderArticleResult}</div>
         </section>
-      )}
-
-      {articleResult.length < 1 && searchTerm.length >= 1 && (
-        <p className="px-2 py-2 text-gray-500 md:px-4">No articles found</p>
       )}
     </div>
   );

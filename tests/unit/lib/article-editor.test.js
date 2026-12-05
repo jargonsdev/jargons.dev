@@ -1,4 +1,5 @@
 import matter from "gray-matter";
+import { LABELS } from "../../../constants.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildArticleFileContent,
@@ -217,8 +218,8 @@ describe("submitArticle", () => {
     expect(pullRequest.body).toContain("Credited author:** babblebey");
     expect(pullRequest.body).toContain("Submitted by:** writer");
     expect(appOctokit.request.mock.calls[0][1].labels).toEqual([
-      "�new-article",
-      "�💻via-jargons-editor",
+      LABELS.NEW_ARTICLE,
+      LABELS.VIA_EDITOR,
     ]);
   });
 
@@ -263,8 +264,8 @@ describe("submitArticle", () => {
       "- [ ] Confirm author attribution and permission",
     );
     expect(appOctokit.request.mock.calls[0][1].labels).toEqual([
-      "📃edit-article",
-      "💻via-jargons-editor",
+      LABELS.EDIT_ARTICLE,
+      LABELS.VIA_EDITOR,
     ]);
   });
 });

@@ -698,12 +698,12 @@ function Editor({
                 {(coverUpload.previewUrl || article.cover.url) && (
                   <div className="space-y-2">
                     <p className="text-sm font-semibold">Cover image</p>
-                    <div className="flex gap-2">
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
                         disabled={isUploadingCover}
                         onClick={() => coverFileInputRef.current?.click()}
-                        className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold hover:border-black disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-xl border border-black px-3 py-2 text-sm font-semibold hover:text-white hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Change image
                       </button>
@@ -711,30 +711,32 @@ function Editor({
                         type="button"
                         disabled={isUploadingCover}
                         onClick={handleRemoveCover}
-                        className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:border-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-xl border border-red-700 px-3 py-2 text-sm font-semibold text-red-700 hover:text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Remove image
                       </button>
+                      <div className="ml-auto">
+                        {coverUpload.status === "uploading" && (
+                          <p className="text-xs text-gray-500" role="status">
+                            Uploading image...
+                          </p>
+                        )}
+                        {coverUpload.status === "uploaded" && (
+                          <p className="text-xs text-green-700" role="status">
+                            Image uploaded.
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
                 )}
 
-                {coverUpload.previewUrl && (
+                {(coverUpload.previewUrl || article.cover.url) && (
                   <img
-                    src={coverUpload.previewUrl}
+                    src={coverUpload.previewUrl || article.cover.url}
                     alt=""
                     className="aspect-[2/1] w-full rounded-xl bg-gray-100 object-cover"
                   />
-                )}
-                {coverUpload.status === "uploading" && (
-                  <p className="text-xs text-gray-500" role="status">
-                    Uploading image...
-                  </p>
-                )}
-                {coverUpload.status === "uploaded" && (
-                  <p className="text-xs text-green-700" role="status">
-                    Image uploaded.
-                  </p>
                 )}
                 {coverUpload.status === "error" && (
                   <p className="text-xs text-red-700" role="alert">

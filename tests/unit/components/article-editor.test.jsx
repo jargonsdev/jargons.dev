@@ -205,8 +205,9 @@ describe("ArticleEditor", () => {
     );
 
     expect(container.querySelector("#cover-image-url")).toBeNull();
-    expect(container.querySelector('[role="status"]')).toHaveTextContent(
-      "Image uploaded.",
+    expect(container.querySelector('[role="dialog"] img')).toHaveAttribute(
+      "src",
+      "https://ik.imagekit.io/demo/article-cover.webp",
     );
 
     const changeButton = [...container.querySelectorAll("button")].find(

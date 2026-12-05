@@ -63,6 +63,19 @@ describe("EditorComposer", () => {
     expect(textarea.selectionEnd).toBe(8);
   });
 
+  it("adds an image file input for article editors", async () => {
+    await renderEditor();
+    const toolbar = container.querySelector(
+      '[aria-label="Article formatting"]',
+    );
+    expect(toolbar).toBeInTheDocument();
+
+    await act(async () => {
+      container.querySelector('[aria-label="Insert image"]').click();
+    });
+    expect(container.querySelector('input[type="file"]')).toBeInTheDocument();
+  });
+
   it("keeps keyboard bold formatting available in the shared editor", async () => {
     await renderEditor();
     const textarea = container.querySelector("textarea");

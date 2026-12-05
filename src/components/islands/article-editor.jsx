@@ -327,6 +327,61 @@ function Editor({
     disabled: isSubmitting,
   });
 
+  async function handleEditorImageUpload(file, { folder } = {}) {
+    const textarea = editor.textareaRef.current;
+    if (!textarea) return;
+
+    const placeholder = "![Uploading image](...)";
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const prefix = start > 0 && article.content[start - 1] !== "\n" ? "\n" : "";
+    const suffix =
+      end < article.content.length && article.content[end] !== "\n" ? "\n" : "";
+    const placeholderMarkdown = `${prefix}${placeholder}${suffix}`;
+    const placeholderContent = `${article.content.slice(0, start)}${placeholderMarkdown}${article.content.slice(end)}`;
+
+    updateArticle({ content: placeholderContent });
+
+    const formData = new FormData();
+    formData.append("file", file);
+    if (folder) formData.append("folder", folder);
+
+    try {
+      const response = await fetch("/api/uploads/images", {
+        method: "POST",
+        body: formData,
+      });
+      const result = await response.json();
+      if (!response.ok || typeof result.image?.url !== "string") {
+        throw new Error(result.message ?? "Could not upload the image.");
+      }
+
+      const altText = window.prompt("Image description", "")?.trim() ?? "";
+
+      const markdown = `${prefix}![${altText}](${result.image.url})${suffix}`;
+      const placeholderIndex = placeholderContent.indexOf(placeholder, start);
+      const nextContent =
+        placeholderIndex >= 0
+          ? `${placeholderContent.slice(0, placeholderIndex)}${markdown}${placeholderContent.slice(placeholderIndex + placeholder.length)}`
+          : placeholderContent;
+      updateArticle({ content: nextContent });
+
+      requestAnimationFrame(() => {
+        const altStart = start + prefix.length + 2;
+        textarea.focus();
+        textarea.setSelectionRange(altStart, altStart + altText.length);
+      });
+    } catch (error) {
+      const placeholderIndex = placeholderContent.indexOf(placeholder, start);
+      if (placeholderIndex >= 0) {
+        updateArticle({
+          content: `${placeholderContent.slice(0, placeholderIndex)}${placeholderContent.slice(placeholderIndex + placeholder.length)}`,
+        });
+      }
+      setSubmitError(error.message ?? "Could not upload the image.");
+    }
+  }
+
   function handleTitleChange(event) {
     const title = event.currentTarget.value;
     updateArticle({ title });
@@ -903,6 +958,8 @@ function Editor({
         onChange={editor.handleChange}
         onKeyDown={editor.handleKeyDown}
         textareaRef={editor.textareaRef}
+        onImageUpload={handleEditorImageUpload}
+        imageUploadFolder="articles/images"
         placeholder="Write your article in Markdown..."
       />
     </form>

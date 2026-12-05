@@ -59,6 +59,7 @@ describe("EditorToolbar", () => {
       "Code block",
       "Heading",
       "Insert link",
+      "Insert image",
       "Blockquote",
     ]);
   });

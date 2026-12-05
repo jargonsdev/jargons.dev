@@ -6,15 +6,26 @@ import {
   validateImageUpload,
 } from "./image-upload-adapter.js";
 
+/**
+ * Merge explicit environment values with process environment values.
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {Record<string, string | undefined>} ImageKit environment values
+ */
 export function getUploadEnvironment(env) {
   const fallback =
     typeof process !== "undefined" && process?.env ? process.env : {};
   return { ...fallback, ...(env ?? {}) };
 }
 
+/**
+ * Server-side ImageKit image upload adapter.
+ */
 export class ImageKitUploadAdapter {
   providerName = "imagekit";
 
+  /**
+   * @param {{ publicKey?: string, privateKey?: string, urlEndpoint?: string, folder?: string }} [config]
+   */
   constructor({ publicKey, privateKey, urlEndpoint, folder } = {}) {
     this.publicKey = publicKey;
     this.privateKey = privateKey;
@@ -22,6 +33,11 @@ export class ImageKitUploadAdapter {
     this.folder = folder;
   }
 
+  /**
+   * Validate the ImageKit credentials and endpoint configuration.
+   * @returns {void}
+   * @throws {ImageUploadConfigurationError} When required settings are missing or invalid
+   */
   validateConfig() {
     const missing = [];
     if (!this.publicKey) missing.push("IMAGEKIT_PUBLIC_KEY");
@@ -52,7 +68,10 @@ export class ImageKitUploadAdapter {
   /**
    * Upload one image through ImageKit's server API.
    * @param {{ file: File|Blob, fileName?: string, folder?: string, altText?: string }} options
-   * @returns {Promise<ReturnType<typeof normalizeUploadedImage>>}
+   * @returns {Promise<import("./image-upload-adapter.js").UploadedImage>}
+   * @throws {ImageUploadValidationError} When the file is missing or invalid
+   * @throws {ImageUploadConfigurationError} When ImageKit configuration is invalid
+   * @throws {ImageUploadProviderError} When the provider request or response fails
    */
   async upload({ file, fileName, folder, altText }) {
     validateImageUpload(file);
@@ -118,6 +137,11 @@ export class ImageKitUploadAdapter {
   }
 }
 
+/**
+ * Create an ImageKit adapter from server environment values.
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {ImageKitUploadAdapter}
+ */
 export function createImageKitAdapter(env) {
   const environment = getUploadEnvironment(env);
   return new ImageKitUploadAdapter({

@@ -1,4 +1,13 @@
+/**
+ * Maximum accepted image upload size in bytes.
+ * @type {number}
+ */
 export const MAX_IMAGE_UPLOAD_SIZE = 10 * 1024 * 1024;
+
+/**
+ * MIME types accepted by the generic upload validation.
+ * @type {Set<string>}
+ */
 
 export const ACCEPTED_IMAGE_UPLOAD_TYPES = new Set([
   "image/jpeg",
@@ -7,6 +16,20 @@ export const ACCEPTED_IMAGE_UPLOAD_TYPES = new Set([
   "image/gif",
 ]);
 
+/**
+ * @typedef {Object} UploadedImage
+ * @property {string} url - Public URL returned by the provider
+ * @property {string} provider - Registered provider name
+ * @property {string} [providerId] - Provider-specific asset identifier
+ * @property {string} [contentType] - Uploaded image MIME type
+ * @property {number} [size] - Uploaded image size in bytes
+ * @property {number} [width] - Uploaded image width when reported
+ * @property {number} [height] - Uploaded image height when reported
+ */
+
+/**
+ * Error raised when an upload provider is missing or misconfigured.
+ */
 export class ImageUploadConfigurationError extends Error {
   constructor(message) {
     super(message);
@@ -14,6 +37,9 @@ export class ImageUploadConfigurationError extends Error {
   }
 }
 
+/**
+ * Error raised when a file fails generic image upload validation.
+ */
 export class ImageUploadValidationError extends Error {
   constructor(message) {
     super(message);
@@ -21,6 +47,9 @@ export class ImageUploadValidationError extends Error {
   }
 }
 
+/**
+ * Error raised when an upload provider cannot complete or normalize an upload.
+ */
 export class ImageUploadProviderError extends Error {
   constructor(message, { cause, status } = {}) {
     super(message, { cause });
@@ -33,6 +62,7 @@ export class ImageUploadProviderError extends Error {
  * Validate one image file before it reaches a provider adapter.
  * @param {{ name: string, type: string, size: number }} file
  * @returns {void}
+ * @throws {ImageUploadValidationError} When the file is missing or invalid
  */
 export function validateImageUpload(file) {
   if (!file) throw new ImageUploadValidationError("Choose an image to upload.");
@@ -52,7 +82,7 @@ export function validateImageUpload(file) {
 /**
  * Create a collision-safe provider file name.
  * @param {string} originalName
- * @returns {string}
+ * @returns {string} Collision-safe provider file name
  */
 export function buildImageUploadFileName(originalName = "image") {
   const extension = originalName.includes(".")
@@ -79,7 +109,8 @@ export function buildImageUploadFileName(originalName = "image") {
  * @param {Object} result
  * @param {string} provider
  * @param {{ contentType?: string, size?: number }} file
- * @returns {{ url: string, provider: string, providerId?: string, contentType?: string, size?: number, width?: number, height?: number }}
+ * @returns {UploadedImage}
+ * @throws {ImageUploadProviderError} When the provider URL or result is invalid
  */
 export function normalizeUploadedImage(result, provider, file = {}) {
   if (!result?.url || typeof result.url !== "string") {
@@ -115,6 +146,11 @@ export function normalizeUploadedImage(result, provider, file = {}) {
   };
 }
 
+/**
+ * Merge explicit environment values with process environment values.
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {Record<string, string | undefined>} Environment values for adapter selection
+ */
 function getImageUploadEnvironment(env) {
   const fallback =
     typeof process !== "undefined" && process?.env ? process.env : {};
@@ -123,6 +159,12 @@ function getImageUploadEnvironment(env) {
 
 const imageUploadAdapterRegistry = new Map();
 
+/**
+ * Register an image upload adapter factory.
+ * @param {string} name - Provider name used by `IMAGE_UPLOAD_PROVIDER`
+ * @param {(env: Record<string, string | undefined>) => Object} createAdapter
+ * @returns {void}
+ */
 export function registerImageUploadAdapter(name, createAdapter) {
   imageUploadAdapterRegistry.set(name.toLowerCase(), createAdapter);
 }
@@ -130,7 +172,8 @@ export function registerImageUploadAdapter(name, createAdapter) {
 /**
  * Select the configured image upload adapter.
  * @param {Record<string, string | undefined>} [env]
- * @returns {{ providerName: string, validateConfig: () => void, upload: (options: Object) => Promise<Object> }}
+ * @returns {{ providerName: string, validateConfig: () => void, upload: (options: Object) => Promise<UploadedImage> }}
+ * @throws {ImageUploadConfigurationError} When the provider is unsupported or unregistered
  */
 export function createImageUploadAdapter(env) {
   const environment = getImageUploadEnvironment(env);

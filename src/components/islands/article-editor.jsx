@@ -555,7 +555,7 @@ function Editor({
           name="title"
           aria-label="Article title"
           value={article.title}
-          placeholder="New article here..."
+          placeholder="New article title here..."
           onChange={handleTitleChange}
           readOnly={isSubmitting}
           className={`${isSubmitting ? "cursor-not-allowed" : ""} block w-full border-b px-5 pb-2 pr-16 text-lg font-bold text-gray-900 focus:outline-none`}

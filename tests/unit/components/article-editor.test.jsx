@@ -72,7 +72,7 @@ describe("ArticleEditor", () => {
     ).toBeInTheDocument();
     expect(
       container.querySelector('[aria-label="Article title"]'),
-    ).toHaveAttribute("placeholder", "New article here...");
+    ).toHaveAttribute("placeholder", "New article title here...");
     expect(container.querySelector('input[type="date"]')).toBeInTheDocument();
     expect(container.querySelector('textarea[name="content"]')).toHaveAttribute(
       "placeholder",

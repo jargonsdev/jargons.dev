@@ -217,7 +217,8 @@ describe("submitArticle", () => {
     expect(pullRequest.body).toContain("Credited author:** babblebey");
     expect(pullRequest.body).toContain("Submitted by:** writer");
     expect(appOctokit.request.mock.calls[0][1].labels).toEqual([
-      "💻via-jargons-editor",
+      "�new-article",
+      "�💻via-jargons-editor",
     ]);
   });
 
@@ -261,5 +262,9 @@ describe("submitArticle", () => {
     expect(pullRequest.body).toContain(
       "- [ ] Confirm author attribution and permission",
     );
+    expect(appOctokit.request.mock.calls[0][1].labels).toEqual([
+      "📃edit-article",
+      "💻via-jargons-editor",
+    ]);
   });
 });

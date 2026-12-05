@@ -145,7 +145,10 @@ export async function submitArticle(
           owner: repoOwner,
           repo: repoName,
           issue_number: response.data.number,
-          labels: [LABELS.VIA_EDITOR],
+          labels: [
+            action === "new" ? LABELS.NEW_ARTICLE : LABELS.EDIT_ARTICLE,
+            LABELS.VIA_EDITOR,
+          ],
         },
       );
     } catch (labelError) {

@@ -70,11 +70,17 @@ export default function Search({ triggerSize, content }) {
   }
 
   for (const article of articles) {
+    const relatedWords = (article.data.relatedWords ?? []).map((slug) => {
+      const word = dictionary.find((entry) => buildWordSlug(entry.id) === slug);
+      return [slug, word?.data.title].filter(Boolean).join(" ");
+    });
+
     articleSearchIndex.add({
       id: article.id,
       title: article.data.title,
       description: article.data.description,
       tags: (article.data.tags ?? []).join(" "),
+      relatedWords: relatedWords.join(" "),
       slug: `/articles/${encodeURIComponent(article.id)}`,
     });
   }

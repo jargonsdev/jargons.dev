@@ -125,6 +125,108 @@ describe("ArticleEditor", () => {
     ).toBeInTheDocument();
   });
 
+  it("uploads a cover image and stores the public result", async () => {
+    const createObjectUrl = vi.fn(() => "blob:cover-preview");
+    const revokeObjectUrl = vi.fn();
+    vi.stubGlobal("URL", {
+      ...URL,
+      createObjectURL: createObjectUrl,
+      revokeObjectURL: revokeObjectUrl,
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => {
+        if (url === "/api/uploads/images") {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              image: {
+                url: "https://ik.imagekit.io/demo/article-cover.webp",
+              },
+            }),
+          };
+        }
+        return {
+          ok: false,
+          status: 400,
+          json: async () => ({ message: "Unexpected submission" }),
+        };
+      }),
+    );
+
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+    await act(async () =>
+      root.render(
+        <ArticleEditor
+          authorLogin="writer"
+          initialArticle={{
+            title: "Uploaded cover",
+            description: "A complete description.",
+            publishedAt: "2026-12-04",
+            author: { name: "Demo Author", github: "writer" },
+            cover: { url: "", alt: "Uploaded cover" },
+            tags: ["testing"],
+            relatedWords: ["singleton"],
+            content: "Article content",
+          }}
+        />,
+      ),
+    );
+
+    await act(async () => {
+      container.querySelector('[aria-label="Article options"]').click();
+    });
+
+    const uploadButton = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent.includes("Upload image"),
+    );
+    expect(uploadButton).toBeInTheDocument();
+
+    const fileInput = container.querySelector('input[type="file"]');
+    const file = new File([new Uint8Array([1, 2, 3])], "cover.webp", {
+      type: "image/webp",
+    });
+
+    await act(async () => {
+      Object.defineProperty(fileInput, "files", {
+        configurable: true,
+        value: [file],
+      });
+      fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    expect(createObjectUrl).toHaveBeenCalledWith(file);
+    expect(container.querySelector('[role="status"]')).toHaveTextContent(
+      "Image uploaded.",
+    );
+
+    expect(container.querySelector("#cover-image-url")).toBeNull();
+    expect(container.querySelector('[role="status"]')).toHaveTextContent(
+      "Image uploaded.",
+    );
+
+    const changeButton = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent.includes("Change image"),
+    );
+    const removeButton = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent.includes("Remove image"),
+    );
+    expect(changeButton).toBeInTheDocument();
+    expect(removeButton).toBeInTheDocument();
+
+    await act(async () => removeButton.click());
+    expect(container.querySelector('[role="status"]')).toBeNull();
+    expect(
+      [...container.querySelectorAll("button")].find((button) =>
+        button.textContent.includes("Upload image"),
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("retains separators and adds related words from dictionary suggestions", async () => {
     container = document.createElement("div");
     document.body.append(container);

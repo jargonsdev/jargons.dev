@@ -123,6 +123,13 @@ export default function ArticleEditor(props) {
   const [article, setArticle] = useState(() =>
     createArticleDraft(authorLogin, initialArticle),
   );
+  const [coverUpload, setCoverUpload] = useState({
+    status: "idle",
+    previewUrl: "",
+    error: "",
+  });
+  const coverUploadRef = useRef(0);
+  const coverPreviewUrlRef = useRef("");
   const isPreviewVisible = useStore($togglePreview);
   const draftReady = useRef(false);
   const draftKey = `jargons.dev:article-editor:${action}:${
@@ -181,6 +188,10 @@ export default function ArticleEditor(props) {
         metadata={metadata}
         draftKey={draftKey}
         dictionary={dictionary}
+        coverUpload={coverUpload}
+        setCoverUpload={setCoverUpload}
+        coverUploadRef={coverUploadRef}
+        coverPreviewUrlRef={coverPreviewUrlRef}
         className={`${isPreviewVisible ? "hidden" : "flex"} min-h-0 w-full flex-1 flex-col py-5 lg:!flex lg:w-1/2 lg:border-r`}
       />
       <EditorPreview
@@ -188,7 +199,11 @@ export default function ArticleEditor(props) {
         title={article.title}
         description={article.description}
         content={article.content}
-        cover={article.cover}
+        cover={
+          coverUpload.previewUrl
+            ? { url: coverUpload.previewUrl, alt: article.cover.alt }
+            : article.cover
+        }
       />
     </div>
   );
@@ -205,15 +220,21 @@ function Editor({
   metadata,
   draftKey,
   dictionary,
+  coverUpload,
+  setCoverUpload,
+  coverUploadRef,
+  coverPreviewUrlRef,
   className,
 }) {
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const isSubmitLoading = useStore($isArticleSubmitLoading);
   const isSubmitted = useStore($isArticleSubmitted);
-  const isSubmitting = isSubmitLoading || isSubmitted;
+  const isUploadingCover = coverUpload.status === "uploading";
+  const isSubmitting = isSubmitLoading || isSubmitted || isUploadingCover;
   const optionsRef = useRef(null);
   const optionsButtonRef = useRef(null);
+  const coverFileInputRef = useRef(null);
   const [isRelatedWordPickerOpen, setIsRelatedWordPickerOpen] = useState(false);
   const [relatedWordPickerPosition, setRelatedWordPickerPosition] = useState({
     top: 0,
@@ -304,6 +325,90 @@ function Editor({
     updateArticle({ title });
   }
 
+  useEffect(() => {
+    return () => {
+      if (coverPreviewUrlRef.current) {
+        URL.revokeObjectURL(coverPreviewUrlRef.current);
+      }
+      coverUploadRef.current += 1;
+    };
+  }, []);
+
+  async function handleCoverUpload(event) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const uploadId = ++coverUploadRef.current;
+    if (coverPreviewUrlRef.current) {
+      URL.revokeObjectURL(coverPreviewUrlRef.current);
+      coverPreviewUrlRef.current = "";
+    }
+
+    const previewUrl = URL.createObjectURL(file);
+    coverPreviewUrlRef.current = previewUrl;
+    setCoverUpload({ status: "uploading", previewUrl, error: "" });
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("folder", "articles/covers");
+    if (article.cover.alt) formData.append("altText", article.cover.alt);
+
+    try {
+      const response = await fetch("/api/uploads/images", {
+        method: "POST",
+        body: formData,
+      });
+      const result = await response.json();
+
+      if (coverUploadRef.current !== uploadId) return;
+
+      if (!response.ok) {
+        setCoverUpload({
+          status: "error",
+          previewUrl,
+          error: result.message ?? "Could not upload the image.",
+        });
+        return;
+      }
+
+      const uploadedUrl = result.image?.url;
+      if (typeof uploadedUrl !== "string") {
+        setCoverUpload({
+          status: "error",
+          previewUrl,
+          error: "The upload response did not include a public image URL.",
+        });
+        return;
+      }
+
+      updateArticle({ cover: { ...article.cover, url: uploadedUrl } });
+      setCoverUpload({ status: "uploaded", previewUrl: "", error: "" });
+      URL.revokeObjectURL(previewUrl);
+      coverPreviewUrlRef.current = "";
+    } catch (error) {
+      if (coverUploadRef.current !== uploadId) return;
+      setCoverUpload({
+        status: "error",
+        previewUrl,
+        error: error.message ?? "Could not upload the image.",
+      });
+    } finally {
+      input.value = "";
+    }
+  }
+
+  function handleRemoveCover() {
+    coverUploadRef.current += 1;
+    if (coverPreviewUrlRef.current) {
+      URL.revokeObjectURL(coverPreviewUrlRef.current);
+      coverPreviewUrlRef.current = "";
+    }
+    if (coverFileInputRef.current) coverFileInputRef.current.value = "";
+    setCoverUpload({ status: "idle", previewUrl: "", error: "" });
+    updateArticle({ cover: { ...article.cover, url: "" } });
+  }
+
   /**
    * Submit an article contribution for review
    * @param {import("react").FormEvent} event
@@ -311,6 +416,11 @@ function Editor({
   async function handleSubmit(event) {
     event.preventDefault();
     setSubmitError("");
+
+    if (isUploadingCover) {
+      setSubmitError("Wait for the image upload to finish.");
+      return;
+    }
 
     if (Object.keys(validationErrors).length > 0) {
       $togglePreview.set(false);
@@ -500,6 +610,94 @@ function Editor({
                   className="w-full resize-y rounded-lg border border-gray-300 px-3 py-2 font-normal"
                 />
               </label>
+              <div className="space-y-2 text-sm font-medium md:col-span-2">
+                <input
+                  ref={coverFileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  disabled={isUploadingCover}
+                  onChange={handleCoverUpload}
+                  className="hidden"
+                />
+
+                {!coverUpload.previewUrl && !article.cover.url && (
+                  <label className="block space-y-1">
+                    <span>Cover image</span>
+                    <button
+                      type="button"
+                      onClick={() => coverFileInputRef.current?.click()}
+                      className="flex w-full items-center justify-center rounded-lg border border-dashed border-gray-300 px-3 py-6 text-sm font-semibold text-gray-700 hover:border-black hover:text-black"
+                    >
+                      Upload image
+                    </button>
+                  </label>
+                )}
+
+                {(coverUpload.previewUrl || article.cover.url) && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-semibold">Cover image</p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={isUploadingCover}
+                        onClick={() => coverFileInputRef.current?.click()}
+                        className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold hover:border-black disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Change image
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isUploadingCover}
+                        onClick={handleRemoveCover}
+                        className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:border-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Remove image
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {coverUpload.previewUrl && (
+                  <img
+                    src={coverUpload.previewUrl}
+                    alt=""
+                    className="aspect-[2/1] w-full rounded bg-gray-100 object-cover"
+                  />
+                )}
+                {coverUpload.status === "uploading" && (
+                  <p className="text-xs text-gray-500" role="status">
+                    Uploading image...
+                  </p>
+                )}
+                {coverUpload.status === "uploaded" && (
+                  <p className="text-xs text-green-700" role="status">
+                    Image uploaded.
+                  </p>
+                )}
+                {coverUpload.status === "error" && (
+                  <p className="text-xs text-red-700" role="alert">
+                    {coverUpload.error}
+                  </p>
+                )}
+              </div>
+              {(coverUpload.previewUrl || article.cover.url) && (
+                <label className="space-y-1 text-sm font-medium md:col-span-2">
+                  <span>Cover image description</span>
+                  <input
+                    required
+                    value={article.cover.alt}
+                    onChange={(event) =>
+                      updateArticle({
+                        cover: {
+                          ...article.cover,
+                          alt: event.currentTarget.value,
+                        },
+                      })
+                    }
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"
+                  />
+                </label>
+              )}
               <label className="space-y-1 text-sm font-medium md:col-span-2">
                 <span>Canonical URL (optional)</span>
                 <input
@@ -569,39 +767,6 @@ function Editor({
                   value={article.publishedAt}
                   onChange={(event) =>
                     updateArticle({ publishedAt: event.currentTarget.value })
-                  }
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"
-                />
-              </label>
-              <label className="space-y-1 text-sm font-medium">
-                <span>Cover image URL</span>
-                <input
-                  required
-                  type="url"
-                  value={article.cover.url}
-                  onChange={(event) =>
-                    updateArticle({
-                      cover: {
-                        ...article.cover,
-                        url: event.currentTarget.value,
-                      },
-                    })
-                  }
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"
-                />
-              </label>
-              <label className="space-y-1 text-sm font-medium">
-                <span>Cover image description</span>
-                <input
-                  required
-                  value={article.cover.alt}
-                  onChange={(event) =>
-                    updateArticle({
-                      cover: {
-                        ...article.cover,
-                        alt: event.currentTarget.value,
-                      },
-                    })
                   }
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"
                 />

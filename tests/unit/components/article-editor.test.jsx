@@ -497,6 +497,19 @@ describe("ArticleEditor", () => {
       .querySelector("input");
     expect(author).toHaveValue("Original Author");
     expect(author).toHaveAttribute("readonly");
+
+    const coverPreview = container.querySelector(
+      'img[src="https://example.com/image.png"]',
+    );
+    expect(coverPreview).toBeInTheDocument();
+
+    const buttons = [...container.querySelectorAll("button")];
+    expect(
+      buttons.find((button) => button.textContent.includes("Change image")),
+    ).toBeInTheDocument();
+    expect(
+      buttons.find((button) => button.textContent.includes("Remove image")),
+    ).toBeInTheDocument();
   });
 
   it("derives new article slugs from the current title instead of an old custom slug", async () => {

@@ -124,8 +124,8 @@ export default function ArticleEditor(props) {
     createArticleDraft(authorLogin, initialArticle),
   );
   const [coverUpload, setCoverUpload] = useState({
-    status: "idle",
-    previewUrl: "",
+    status: article.cover.url ? "existing" : "idle",
+    previewUrl: article.cover.url,
     error: "",
   });
   const coverUploadRef = useRef(0);
@@ -156,6 +156,13 @@ export default function ArticleEditor(props) {
             savedArticle.relatedWordsInput ??
             savedArticle.relatedWords?.join(", ") ??
             "",
+        });
+        const existingPreviewUrl =
+          savedArticle.cover?.url ?? initialArticle.cover?.url ?? "";
+        setCoverUpload({
+          status: existingPreviewUrl ? "existing" : "idle",
+          previewUrl: existingPreviewUrl,
+          error: "",
         });
       }
     } catch {
@@ -661,7 +668,7 @@ function Editor({
                   <img
                     src={coverUpload.previewUrl}
                     alt=""
-                    className="aspect-[2/1] w-full rounded bg-gray-100 object-cover"
+                    className="aspect-[2/1] w-full rounded-xl bg-gray-100 object-cover"
                   />
                 )}
                 {coverUpload.status === "uploading" && (

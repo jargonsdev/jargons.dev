@@ -1,6 +1,7 @@
 import app from "../../../lib/octokit/app.js";
 import { decrypt } from "../../../lib/utils/crypto.js";
 import "../../../lib/uploads/imagekit-adapter.js";
+import "../../../lib/uploads/imgbb-adapter.js";
 import { createImageUploadAdapter } from "../../../lib/uploads/image-upload-adapter.js";
 import {
   ImageUploadConfigurationError,

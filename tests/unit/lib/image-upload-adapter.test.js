@@ -13,6 +13,11 @@ import {
   createImageKitAdapter,
   ImageKitUploadAdapter,
 } from "../../../src/lib/uploads/imagekit-adapter.js";
+import "../../../src/lib/uploads/imgbb-adapter.js";
+import {
+  createImgBBAdapter,
+  ImgBBUploadAdapter,
+} from "../../../src/lib/uploads/imgbb-adapter.js";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -152,10 +157,71 @@ describe("ImageKit upload adapter", () => {
     expect(options.body).toBeInstanceOf(FormData);
   });
 
+  it("selects the registered ImgBB provider", () => {
+    const adapter = createImageUploadAdapter({
+      IMAGE_UPLOAD_PROVIDER: "imgbb",
+      IMGBB_API_KEY: "test-key",
+    });
+
+    expect(adapter).toBeInstanceOf(ImgBBUploadAdapter);
+  });
+
+  it("reports missing ImgBB configuration", () => {
+    const adapter = createImgBBAdapter({ IMGBB_API_KEY: "" });
+
+    expect(() => adapter.validateConfig()).toThrow(
+      ImageUploadConfigurationError,
+    );
+  });
+
+  it("uploads and normalizes an ImgBB response", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          data: {
+            id: "imgbb-123",
+            url: "https://i.ibb.co/example/image.webp",
+            display_url: "https://i.ibb.co/example/display.webp",
+            width: 1600,
+            height: 900,
+          },
+        }),
+      }),
+    );
+
+    const adapter = new ImgBBUploadAdapter({ apiKey: "test-key" });
+    const file = new File([new Uint8Array([1, 2, 3])], "image.webp", {
+      type: "image/webp",
+    });
+
+    const uploaded = await adapter.upload({ file });
+
+    expect(uploaded).toMatchObject({
+      url: "https://i.ibb.co/example/image.webp",
+      provider: "imgbb",
+      providerId: "imgbb-123",
+      contentType: "image/webp",
+      size: 3,
+      width: 1600,
+      height: 900,
+    });
+
+    const [url, options] = vi.mocked(fetch).mock.calls[0];
+    expect(url.toString()).toContain(
+      "https://api.imgbb.com/1/upload?key=test-key",
+    );
+    expect(options.method).toBe("POST");
+    expect(options.body).toBeInstanceOf(FormData);
+  });
+
   it("rejects unsupported providers", () => {
     expect(() =>
       createImageUploadAdapter({
-        IMAGE_UPLOAD_PROVIDER: "imgbb",
+        IMAGE_UPLOAD_PROVIDER: "unknown-provider",
       }),
     ).toThrow(ImageUploadConfigurationError);
   });

@@ -28,11 +28,15 @@ const leadArticle = currentPage === 1 ? pageArticles[0] : undefined;
 const featuredArticles = currentPage === 1 ? pageArticles.slice(1, 4) : [];
 const remainingArticles =
   currentPage === 1 ? pageArticles.slice(4) : pageArticles;
+
+const siteOrigin = import.meta.env.DEV ? Astro.url.origin : Astro.site;
+const ogImageUrl = new URL(`/og-articles.png`, siteOrigin).href;
 ---
 
 <BaseLayout
   pageTitle="Articles"
   description="Explore articles about software engineering and technology on jargons.dev."
+  ogImageUrl={ogImageUrl}
   class="min-h-screen"
 >
   <Navbar returnNav={{ label: "Back to Homepage", location: "/" }}>

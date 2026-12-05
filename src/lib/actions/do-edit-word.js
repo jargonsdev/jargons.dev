@@ -4,7 +4,7 @@ import { getExistingWord } from "../word-editor.js";
 import { CONTENT_REPO_DETAILS } from "../../../constants.js";
 
 /**
- * Edit Word action - meant to be executed on `editor/edit/[word]` route
+ * Edit Word action - meant to be executed on `editor/word/edit/[word]` route
  * @param {import("astro").AstroGlobal} astroGlobal
  */
 export default async function doEditWord(astroGlobal) {

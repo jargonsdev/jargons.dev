@@ -23,6 +23,10 @@ export const $isWordSubmitLoading = atom(false);
 
 export const $isWordSubmitted = atom(false);
 
+export const $isArticleSubmitLoading = atom(false);
+
+export const $isArticleSubmitted = atom(false);
+
 export const $forkSyncStatus = atom("checking");
 
 export const $togglePreview = atom(false);

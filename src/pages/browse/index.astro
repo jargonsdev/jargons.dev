@@ -4,17 +4,33 @@ import { ALPHABETS } from "../../../constants.js";
 import BaseLayout from "../../layouts/base.astro";
 import Navbar from "../../components/navbar.astro";
 import Search from "../../components/islands/search.jsx";
+import DictionaryIcon from "../../components/dictionary-icon.astro";
 
 const dictionary = await getCollection("dictionary");
+const articles = await getCollection("articles");
 ---
 
-<BaseLayout pageTitle="Browse Words" class="min-h-screen">
+<BaseLayout
+  pageTitle="Browse Words"
+  description="Browse words in the jargons.dev dictionary"
+  class="min-h-screen"
+>
   <Navbar>
-    <Search triggerSize="sm" dictionary={dictionary} client:load />
+    <div
+      class="w-full flex items-center justify-between md:border-l md:border-gray-100 md:ml-4"
+    >
+      <div class="flex items-center space-x-2 ml-4">
+        <DictionaryIcon class="size-8" />
+        <span class="hidden lg:block text-2xl font-head font-bold ml-4">
+          Dictionary
+        </span>
+      </div>
+      <Search triggerSize="sm" content={{ dictionary, articles }} client:load />
+    </div>
   </Navbar>
 
-  <main class="max-w-screen-lg p-5 md:mt-10 mx-auto space-y-6">
-    <h2 class="text-3xl md:text-5xl font-black">Browse Alphabetically</h2>
+  <main class="max-w-screen-lg p-5 md:pt-10 mx-auto space-y-6">
+    <h1 class="text-3xl md:text-5xl font-black">Browse Words</h1>
     <div class="flex flex-wrap gap-3">
       {
         ALPHABETS.map((alpha) => (

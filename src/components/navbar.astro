@@ -5,7 +5,7 @@ const { returnNav = { label: "Back", location: "../" } } = Astro.props;
 ---
 
 <nav
-  class="@container sticky top-0 z-40 bg-white flex items-center justify-between px-5 md:px-6 py-4"
+  class="@container sticky top-0 z-40 bg-white flex items-center px-5 md:px-6 py-2"
 >
   <div class="flex items-center space-x-4 md:space-x-6">
     <a
@@ -32,7 +32,7 @@ const { returnNav = { label: "Back", location: "../" } } = Astro.props;
         {returnNav.label}
       </span>
     </a>
-    <JargonsdevLogo class="drop-shadow drop-shadow-color-black h-10 md:h-12" />
+    <JargonsdevLogo class="drop-shadow drop-shadow-color-black h-9 md:h-12" />
   </div>
   <slot />
 </nav>

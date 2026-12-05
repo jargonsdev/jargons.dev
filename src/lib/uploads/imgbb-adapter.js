@@ -1,7 +1,9 @@
+import sharp from "sharp";
 import {
   buildImageUploadFileName,
   ImageUploadConfigurationError,
   ImageUploadProviderError,
+  ImageUploadValidationError,
   normalizeUploadedImage,
   registerImageUploadAdapter,
   validateImageUpload,
@@ -66,11 +68,24 @@ export class ImgBBUploadAdapter {
     validateImageUpload(file);
     this.validateConfig();
 
-    const uploadFileName =
-      fileName || buildImageUploadFileName(file.name || "image");
+    const uploadFileName = `${(fileName || buildImageUploadFileName(file.name || "image")).replace(/\.[^./\\]+$/, "")}.webp`;
+    let optimized;
+    try {
+      optimized = await sharp(Buffer.from(await file.arrayBuffer()), {
+        animated: true,
+      })
+        .rotate()
+        .webp()
+        .toBuffer({ resolveWithObject: true });
+    } catch (error) {
+      throw new ImageUploadValidationError("Could not process the image.");
+    }
 
     const formData = new FormData();
-    formData.append("image", file, uploadFileName);
+    formData.append(
+      "image",
+      new File([optimized.data], uploadFileName, { type: "image/webp" }),
+    );
     if (this.expiration) {
       formData.append("expiration", String(this.expiration));
     }
@@ -114,13 +129,16 @@ export class ImgBBUploadAdapter {
       {
         fileId: result.id,
         url: result.url || result.display_url,
-        mime: file.type,
-        size: file.size,
-        width: result.width,
-        height: result.height,
+        mime: "image/webp",
+        size: optimized.info.size,
+        width: Number(result.width) || optimized.info.width,
+        height:
+          Number(result.height) ||
+          optimized.info.pageHeight ||
+          optimized.info.height,
       },
       this.providerName,
-      { contentType: file.type, size: file.size },
+      { contentType: "image/webp", size: optimized.info.size },
     );
 
     void altText;

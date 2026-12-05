@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import sharp from "sharp";
 import {
   buildImageUploadFileName,
   createImageUploadAdapter,
@@ -194,9 +195,12 @@ describe("ImageKit upload adapter", () => {
     );
 
     const adapter = new ImgBBUploadAdapter({ apiKey: "test-key" });
-    const file = new File([new Uint8Array([1, 2, 3])], "image.webp", {
-      type: "image/webp",
-    });
+    const input = await sharp({
+      create: { width: 2, height: 2, channels: 3, background: "red" },
+    })
+      .png()
+      .toBuffer();
+    const file = new File([input], "image.png", { type: "image/png" });
 
     const uploaded = await adapter.upload({ file });
 
@@ -205,7 +209,6 @@ describe("ImageKit upload adapter", () => {
       provider: "imgbb",
       providerId: "imgbb-123",
       contentType: "image/webp",
-      size: 3,
       width: 1600,
       height: 900,
     });
@@ -216,6 +219,68 @@ describe("ImageKit upload adapter", () => {
     );
     expect(options.method).toBe("POST");
     expect(options.body).toBeInstanceOf(FormData);
+    const uploadedFile = options.body.get("image");
+    expect(uploadedFile.type).toBe("image/webp");
+    expect(uploadedFile.name).toMatch(/\.webp$/);
+    expect(uploaded.size).toBe(uploadedFile.size);
+    expect(
+      (await sharp(Buffer.from(await uploadedFile.arrayBuffer())).metadata())
+        .format,
+    ).toBe("webp");
+  });
+
+  it("preserves animation when converting a GIF to WebP", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          data: {
+            id: "animation",
+            url: "https://i.ibb.co/example/animation.webp",
+          },
+        }),
+      }),
+    );
+    const pixels = Buffer.from([
+      255, 0, 0, 255, 0, 0, 255, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 255, 0, 0,
+      255, 0, 0, 255,
+    ]);
+    const gif = await sharp(pixels, {
+      raw: { width: 2, height: 4, channels: 3, pageHeight: 2 },
+    })
+      .gif({ delay: [100, 100], loop: 0 })
+      .toBuffer();
+    const adapter = new ImgBBUploadAdapter({ apiKey: "test-key" });
+
+    const uploaded = await adapter.upload({
+      file: new File([gif], "animation.gif", { type: "image/gif" }),
+    });
+
+    const uploadedFile = vi.mocked(fetch).mock.calls[0][1].body.get("image");
+    const metadata = await sharp(
+      Buffer.from(await uploadedFile.arrayBuffer()),
+      {
+        animated: true,
+      },
+    ).metadata();
+    expect(metadata.format).toBe("webp");
+    expect(metadata.pages).toBe(2);
+    expect(uploaded.height).toBe(2);
+  });
+
+  it("rejects invalid image data before contacting ImgBB", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+    const adapter = new ImgBBUploadAdapter({ apiKey: "test-key" });
+
+    await expect(
+      adapter.upload({
+        file: new File(["invalid"], "image.png", { type: "image/png" }),
+      }),
+    ).rejects.toBeInstanceOf(ImageUploadValidationError);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("rejects unsupported providers", () => {

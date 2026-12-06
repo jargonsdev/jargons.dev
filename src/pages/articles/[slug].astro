@@ -3,6 +3,7 @@ import { getCollection, render } from "astro:content";
 import BaseLayout from "../../layouts/base.astro";
 import Navbar from "../../components/navbar.astro";
 import Search from "../../components/islands/search.jsx";
+import DictionaryIcon from "../../components/dictionary-icon.astro";
 import { buildWordSlug, formatArticleDate } from "../../lib/utils/index.js";
 
 export const prerender = true;
@@ -46,8 +47,8 @@ const authorUrl =
     </div>
   </Navbar>
 
-  <main class="max-w-screen-lg p-5 md:mt-10 mx-auto space-y-6 mb-20">
-    <header class="mx-auto">
+  <main class="max-w-screen-lg p-5 md:mt-10 mx-auto min-h-screen mb-20">
+    <header class="mx-auto mb-6">
       <h1
         class="text-3xl font-black leading-tight tracking-tighter md:text-6xl"
       >
@@ -114,7 +115,7 @@ const authorUrl =
       </div>
     </header>
 
-    <figure class="mt-8 md:mt-10">
+    <figure class="mb-6">
       <img
         src={article.data.cover.url}
         alt={article.data.cover.alt}
@@ -123,23 +124,62 @@ const authorUrl =
       />
     </figure>
 
-    <article class="prose w-full max-w-screen-lg prose-pre:overflow-x-auto">
+    <article
+      class="prose w-full max-w-screen-lg prose-pre:overflow-x-auto mb-6"
+    >
       <Content />
     </article>
 
-    <section class="mx-auto mt-12 border-t border-gray-100 pt-7">
+    <section class="mx-auto mt-12">
       {
         article.data.tags.length > 0 && (
-          <p class="font-mono text-xs text-gray-500">
-            {article.data.tags.join(" / ")}
-          </p>
+          <div
+            class="relative border-t border-gray-100 pt-4 mb-12"
+            aria-labelledby="tags"
+          >
+            <h2
+              id="tags"
+              class="flex items-center absolute -top-4 left-0 pr-2 bg-white text-xl font-bold"
+            >
+              <span aria-hidden="true">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="size-6 mr-1"
+                >
+                  <line x1="4" x2="20" y1="9" y2="9" />
+                  <line x1="4" x2="20" y1="15" y2="15" />
+                  <line x1="10" x2="8" y1="3" y2="21" />
+                  <line x1="16" x2="14" y1="3" y2="21" />
+                </svg>
+              </span>
+              Tags
+            </h2>
+            <p class="font-mono text-sm font-medium text-gray-700 mt-2">
+              {article.data.tags.join(", ")}
+            </p>
+          </div>
         )
       }
       {
         relatedWords.length > 0 && (
-          <div class="mt-8" aria-labelledby="related-words-title">
-            <h2 id="related-words-title" class="text-lg font-bold">
-              Related words
+          <div
+            class="relative border-t border-gray-100 pt-4"
+            aria-labelledby="related-words-title"
+          >
+            <h2
+              id="related-words-title"
+              class="flex items-center absolute -top-4 left-0 pr-2 bg-white text-xl font-bold"
+            >
+              <span aria-hidden="true">
+                <DictionaryIcon class="size-6 mr-1" />
+              </span>
+              Related Words
             </h2>
             <ul class="mt-4 flex flex-wrap gap-3">
               {relatedWords.map((word) => (

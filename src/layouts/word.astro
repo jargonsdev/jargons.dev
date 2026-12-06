@@ -6,6 +6,7 @@ import BaseLayout from "./base.astro";
 import { getCollection } from "astro:content";
 import Navbar from "../components/navbar.astro";
 import Search from "../components/islands/search.jsx";
+import ArticleIcon from "../components/articles-icon.astro";
 import {
   buildWordSlug,
   getExcerpt,
@@ -56,8 +57,8 @@ const editUrl = `/editor/word/edit/${slug}`;
       </div>
     </Navbar>
 
-    <main class="max-w-screen-lg p-5 md:mt-10 mx-auto min-h-screen space-y-6">
-      <header class="w-full">
+    <main class="max-w-screen-lg p-5 md:mt-10 mx-auto min-h-screen">
+      <header class="w-full mb-6">
         <h1 class="text-3xl font-black leading-tight md:text-6xl">
           {frontmatter.title}
         </h1>
@@ -105,17 +106,23 @@ const editUrl = `/editor/word/edit/${slug}`;
         </div>
       </header>
       <!-- Meaning -->
-      <article class="w-full max-w-screen-lg prose">
+      <article class="w-full max-w-screen-lg prose mb-12">
         <slot />
       </article>
       {
         relatedArticles.length > 0 && (
           <section
-            class="border-t border-gray-100 pt-8"
+            class="relative border-t border-gray-100 pt-4"
             aria-labelledby="related-articles-title"
           >
-            <h2 id="related-articles-title" class="text-xl font-bold">
-              Related articles
+            <h2
+              id="related-articles-title"
+              class="flex items-center absolute -top-4 left-0 pr-2 bg-white text-xl font-bold"
+            >
+              <span aria-hidden="true">
+                <ArticleIcon class="size-6 mr-1" />
+              </span>
+              Related Articles
             </h2>
             <ul class="mt-4 grid gap-4 md:grid-cols-2">
               {relatedArticles.map((article) => (

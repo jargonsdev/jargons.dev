@@ -5,7 +5,8 @@ import doAuth from "../../lib/actions/do-auth.js";
 import Navbar from "../../components/navbar.astro";
 import Profile from "../../components/islands/profile.jsx";
 import doContributionStats from "../../lib/actions/do-contribution-stats.js";
-import ContributionCTA from "../../components/contribution-cta.astro";
+import DictionaryIcon from "../../components/dictionary-icon.astro";
+import ArticlesIcon from "../../components/articles-icon.astro";
 
 const {
   url: { pathname },
@@ -16,8 +17,12 @@ const { isAuthed, authedData: userData, getAuthUrl } = await doAuth(Astro);
 if (!isAuthed)
   return redirect(`/login?return_to=${encodeURIComponent(pathname)}`);
 
-const { totalWords, newWords, editedWords, pendingWords } =
-  await doContributionStats(Astro);
+const {
+  totalContributions,
+  newContributions,
+  editedContributions,
+  pendingContributions,
+} = await doContributionStats(Astro);
 ---
 
 <BaseLayout pageTitle="Editor" class="flex flex-col w-full min-h-screen">
@@ -59,7 +64,65 @@ const { totalWords, newWords, editedWords, pendingWords } =
     </section>
 
     <!-- Contribution CTA -->
-    <ContributionCTA />
+    <section class="rounded-xl border shadow-sm">
+      <div
+        class="space-y-1.5 p-3 md:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+      >
+        <div class="space-y-1">
+          <h3 class="font-semibold tracking-tight text-2xl">Contribute</h3>
+          <p class="text-sm">
+            Add a word or share an article with the community.
+          </p>
+        </div>
+        <details id="contribution-menu" class="relative w-fit">
+          <summary
+            class="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm shadow-sm transition-colors hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black [&::-webkit-details-marker]:hidden"
+          >
+            Start Now
+            <svg
+              aria-hidden="true"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="2"
+              stroke="currentColor"
+              class="size-4"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m6 9 6 6 6-6"
+              >
+              </path>
+            </svg>
+          </summary>
+          <ul
+            class="absolute left-0 z-20 mt-2 w-36 rounded-xl border border-gray-200 bg-white shadow-lg lg:left-auto lg:right-0 overflow-hidden"
+          >
+            <li>
+              <a
+                class="flex items-center gap-2 px-4 py-2 text-sm no-underline hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-black"
+                href="/editor/word/new"
+              >
+                <span aria-hidden="true">
+                  <DictionaryIcon class="size-5" />
+                </span>
+                Word
+              </a>
+            </li>
+            <li>
+              <a
+                class="flex items-center gap-2 px-4 py-2 text-sm no-underline hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-black"
+                href="/editor/article/new"
+              >
+                <span aria-hidden="true"><ArticlesIcon class="size-5" /></span>
+                Article
+              </a>
+            </li>
+          </ul>
+        </details>
+      </div>
+    </section>
 
     <!-- Contribution Stats -->
     <section class="">
@@ -82,20 +145,24 @@ const { totalWords, newWords, editedWords, pendingWords } =
           <h3 class="text-2xl font-semibold tracking-tight">
             Contribution Stats
           </h3>
-          <p class="text-sm">Your Words contributed to jargons.dev so far...</p>
+          <p class="text-sm">Your word and article contributions.</p>
         </div>
       </div>
 
       <div class="grid md:grid-cols-2 gap-2">
-        <!-- Total Words -->
+        <!-- Total Contributions -->
         <div class="p-6 space-y-2 rounded-xl border shadow-sm">
           <div class="w-full flex justify-between">
             <div class="text-3xl font-bold tracking-tighter">
-              {totalWords.count}
+              {totalContributions.count}
             </div>
             {
-              !!totalWords.count && (
-                <a class="text-sm" href={totalWords.url}>
+              totalContributions.count > 0 && (
+                <a
+                  class="text-sm"
+                  href={totalContributions.url}
+                  aria-label="View merged contributions"
+                >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"
@@ -104,7 +171,7 @@ const { totalWords, newWords, editedWords, pendingWords } =
                     stroke="currentColor"
                     class="w-4 h-4"
                   >
-                    <title>See all Words Contributed</title>
+                    <title>View merged contributions</title>
                     <path
                       stroke-linecap="round"
                       stroke-linejoin="round"
@@ -135,20 +202,24 @@ const { totalWords, newWords, editedWords, pendingWords } =
               </path>
             </svg>
             <span class="text-gray-500 dark:text-gray-400">
-              Contributed Words
+              Total Contributions
             </span>
           </div>
         </div>
 
-        <!-- Pending Words -->
+        <!-- Pending Contributions -->
         <div class="p-6 space-y-2 rounded-xl border shadow-sm">
           <div class="w-full flex justify-between">
             <div class="text-3xl font-bold tracking-tighter">
-              {pendingWords.count}
+              {pendingContributions.count}
             </div>
             {
-              !!pendingWords.count && (
-                <a class="text-sm" href={pendingWords.url}>
+              pendingContributions.count > 0 && (
+                <a
+                  class="text-sm"
+                  href={pendingContributions.url}
+                  aria-label="View pending contributions"
+                >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"
@@ -157,7 +228,7 @@ const { totalWords, newWords, editedWords, pendingWords } =
                     stroke="currentColor"
                     class="w-4 h-4"
                   >
-                    <title>See all Pending Word Contribution</title>
+                    <title>View pending contributions</title>
                     <path
                       stroke-linecap="round"
                       stroke-linejoin="round"
@@ -187,19 +258,25 @@ const { totalWords, newWords, editedWords, pendingWords } =
               >
               </path>
             </svg>
-            <span class="text-gray-500 dark:text-gray-400">Pending Words</span>
+            <span class="text-gray-500 dark:text-gray-400">
+              Pending Contributions
+            </span>
           </div>
         </div>
 
-        <!-- New Words -->
+        <!-- New Contributions -->
         <div class="p-6 space-y-2 rounded-xl border shadow-sm">
           <div class="w-full flex justify-between">
             <div class="text-3xl font-bold tracking-tighter">
-              {newWords.count}
+              {newContributions.count}
             </div>
             {
-              !!newWords.count && (
-                <a class="text-sm" href={newWords.url}>
+              newContributions.count > 0 && (
+                <a
+                  class="text-sm"
+                  href={newContributions.url}
+                  aria-label="View new contributions"
+                >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"
@@ -208,7 +285,7 @@ const { totalWords, newWords, editedWords, pendingWords } =
                     stroke="currentColor"
                     class="w-4 h-4"
                   >
-                    <title>See all New Words Contributed</title>
+                    <title>View new contributions</title>
                     <path
                       stroke-linecap="round"
                       stroke-linejoin="round"
@@ -239,20 +316,24 @@ const { totalWords, newWords, editedWords, pendingWords } =
               </path>
             </svg>
             <span class="text-gray-500 dark:text-gray-400">
-              New Words Contributed
+              New Contributions
             </span>
           </div>
         </div>
 
-        <!-- Edited Words -->
+        <!-- Edited Contributions -->
         <div class="p-6 space-y-2 rounded-xl border shadow-sm">
           <div class="w-full flex justify-between">
             <div class="text-3xl font-bold tracking-tighter">
-              {editedWords.count}
+              {editedContributions.count}
             </div>
             {
-              !!editedWords.count && (
-                <a class="text-sm" href={editedWords.url}>
+              editedContributions.count > 0 && (
+                <a
+                  class="text-sm"
+                  href={editedContributions.url}
+                  aria-label="View edited contributions"
+                >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"
@@ -261,7 +342,7 @@ const { totalWords, newWords, editedWords, pendingWords } =
                     stroke="currentColor"
                     class="w-4 h-4"
                   >
-                    <title>See all Edited Word Contributed</title>
+                    <title>View edited contributions</title>
                     <path
                       stroke-linecap="round"
                       stroke-linejoin="round"
@@ -292,7 +373,7 @@ const { totalWords, newWords, editedWords, pendingWords } =
               </path>
             </svg>
             <span class="text-gray-500 dark:text-gray-400">
-              Edited Words Contribution
+              Edited Contributions
             </span>
           </div>
         </div>

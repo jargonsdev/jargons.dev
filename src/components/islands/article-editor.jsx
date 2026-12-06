@@ -962,7 +962,7 @@ function Editor({
         textareaRef={editor.textareaRef}
         onImageUpload={handleEditorImageUpload}
         imageUploadFolder="articles/images"
-        placeholder="Write your article in Markdown..."
+        placeholder="Write your article content here..."
       />
     </form>
   );

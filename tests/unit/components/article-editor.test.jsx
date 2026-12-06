@@ -76,7 +76,7 @@ describe("ArticleEditor", () => {
     expect(container.querySelector('input[type="date"]')).toBeInTheDocument();
     expect(container.querySelector('textarea[name="content"]')).toHaveAttribute(
       "placeholder",
-      "Write your article in Markdown...",
+      "Write your article content here...",
     );
     expect(container.querySelector('button[type="submit"]')).toBeNull();
     await act(async () => {

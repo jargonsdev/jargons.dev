@@ -32,11 +32,11 @@ describe("recent searches", () => {
       }),
     );
 
-    $addToRecentSearchesFn({ word: "Singleton", url: "/articles/singleton" });
+    $addToRecentSearchesFn({ title: "Singleton", url: "/articles/singleton" });
 
     expect(Object.values($recentSearches.get())).toEqual([
-      { word: "Singleton", url: "/articles/singleton" },
-      { word: "Singleton", url: "/browse/singleton" },
+      { title: "Singleton", url: "/articles/singleton" },
+      { title: "Singleton", url: "/browse/singleton" },
     ]);
     expect(JSON.parse(storage.get("jargons.dev:recent_searches"))).toEqual(
       $recentSearches.get(),
@@ -52,17 +52,20 @@ describe("recent searches", () => {
       }),
     );
 
-    $addToRecentSearchesFn({ word: "Updated title", url: "/articles/example" });
+    $addToRecentSearchesFn({
+      title: "Updated title",
+      url: "/articles/example",
+    });
 
     expect(Object.values($recentSearches.get())).toEqual([
-      { word: "Updated title", url: "/articles/example" },
-      { word: "Another", url: "/browse/another" },
+      { title: "Updated title", url: "/articles/example" },
+      { title: "Another", url: "/browse/another" },
     ]);
   });
 
   it("displays an article title and its article link", async () => {
     $addToRecentSearchesFn({
-      word: "Understanding Singleton",
+      title: "Understanding Singleton",
       url: "/articles/understanding-singleton",
     });
     const container = document.createElement("div");
@@ -80,10 +83,35 @@ describe("recent searches", () => {
     }
   });
 
+  it("displays legacy word entries when loading stored history", async () => {
+    storage.set(
+      "jargons.dev:recent_searches",
+      JSON.stringify({
+        legacy: { word: "Existing word", url: "/browse/existing-word" },
+      }),
+    );
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+
+    try {
+      await act(async () => root.render(createElement(RecentSearches)));
+      const link = container.querySelector("a");
+      expect(link).toHaveTextContent("Existing word");
+      expect(link).toHaveAttribute("href", "/browse/existing-word");
+      expect(Object.values($recentSearches.get())).toEqual([
+        { title: "Existing word", url: "/browse/existing-word" },
+      ]);
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+    }
+  });
+
   it("retains only the five most recent entries", () => {
     for (let index = 0; index < 6; index += 1) {
       $addToRecentSearchesFn({
-        word: `Article ${index}`,
+        title: `Article ${index}`,
         url: `/articles/${index}`,
       });
     }

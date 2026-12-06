@@ -168,7 +168,7 @@ const editUrl = `/editor/word/edit/${slug}`;
    */
   const title = document.querySelector("main h1")?.textContent?.trim();
   if (title) {
-    $addToRecentSearchesFn({ word: title, url: document.location.pathname });
+    $addToRecentSearchesFn({ title, url: document.location.pathname });
   }
 
   /**

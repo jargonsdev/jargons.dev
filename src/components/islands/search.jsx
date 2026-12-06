@@ -428,6 +428,7 @@ function SearchResult({
     dictionaryResult.length < 1 && searchTerm.length >= 1;
   const articleOffset =
     dictionaryResult.length + (hasDictionaryFallback ? 1 : 0);
+
   const renderArticleResult = articleResult.map(({ doc }, i) => (
     <a
       key={`article-${i}`}

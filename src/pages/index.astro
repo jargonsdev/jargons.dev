@@ -5,6 +5,8 @@ import doAuth from "../lib/actions/do-auth.js";
 import Search from "../components/islands/search.jsx";
 import Profile from "../components/islands/profile.jsx";
 import JargonsdevLogo from "../components/jargonsdev-logo.astro";
+import DictionaryIcon from "../components/dictionary-icon.astro";
+import ArticleIcon from "../components/articles-icon.astro";
 import RecentSearches from "../components/islands/recent-searches.jsx";
 
 const { isAuthed, authedData, getAuthUrl } = await doAuth(Astro);
@@ -41,7 +43,7 @@ if (now - cache.timestamp > CACHE_TTL || cache.count === 0) {
 
 <BaseLayout
   pageTitle="Jargons.dev"
-  subtitle="Simplified Meaning & Definition to Technical Terms"
+  subtitle="The Developer Literacy and Education Platform"
   class:list="min-h-dvh flex flex-col"
 >
   <nav
@@ -102,11 +104,21 @@ if (now - cache.timestamp > CACHE_TTL || cache.count === 0) {
 
     <!-- Search -->
     <Search triggerSize="md" content={{ dictionary, articles }} client:load />
-
-    <!-- Browse words -->
     <div class="ml-2 mt-4 flex flex-wrap gap-x-6 gap-y-2 md:mt-6">
-      <a href="/browse">Browse Words</a>
-      <a href="/articles">Explore Articles</a>
+      <a
+        href="/browse"
+        class="flex items-center gap-2 no-underline hover:underline"
+      >
+        <DictionaryIcon class="size-5" />
+        <span>Browse Words</span>
+      </a>
+      <a
+        href="/articles"
+        class="flex items-center gap-2 no-underline hover:underline"
+      >
+        <ArticleIcon class="size-5" />
+        <span>Explore Articles</span>
+      </a>
     </div>
 
     <!-- Recent Word Look Up -->

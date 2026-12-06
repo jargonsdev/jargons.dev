@@ -11,7 +11,7 @@ This script streamlines the process of creating a GitHub App required to run jar
    - You will be prompted to enter an app name. The default app name is `jargons.dev-app-for-`, which you should append with your GitHub username to make it unique, example: `jargons.dev-app-for-babblebey`.
 
 3. **Prepare a Content Repository:**
-   - Fork [jargonsdev/content](https://github.com/jargonsdev/content) to your account for local testing. The configured repository must contain a `dictionary/` directory.
+   - Fork [jargonsdev/content](https://github.com/jargonsdev/content) to your account for local testing. The configured repository must contain a `dictionary/` directory for words and an `articles/` directory for educational articles.
 
 4. **Update the Environment Variables:**
    - Once the app is created, the script will create a `.env` file with the necessary variables.
@@ -20,11 +20,17 @@ This script streamlines the process of creating a GitHub App required to run jar
 5. **Install the GitHub App:**
    - Follow the link provided in the script output to install the GitHub App on your content fork. In production, the jargons.dev GitHub App must also be installed on `jargonsdev/content` with Issues write permission, and the repository must have the editor labels, so submitted pull requests can be labeled.
 
+6. **Configure Image Uploads:**
+   - Set `IMAGE_UPLOAD_PROVIDER` to `imagekit` or `imgbb`. ImageKit is the default.
+   - For ImageKit, set `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, and `IMAGEKIT_URL_ENDPOINT`. `IMAGEKIT_UPLOAD_FOLDER` is optional and defaults to `images/uploads`.
+   - For ImgBB, set `IMGBB_API_KEY`. `IMGBB_EXPIRATION` is optional and, when set, must be a positive number of seconds.
+   - Image uploads are server-only editor functionality. Files must be JPEG, PNG, WebP, or GIF and no larger than 10 MB.
+
 This script simplifies the setup process for running <tt>jargons.dev</tt> locally and ensures that your GitHub App is configured correctly. If you encounter any issues during setup, please reach out or craeting an issue.
 
 ## Sync Content Script
 
-This script fetches the content repository before Astro starts so the app can load dictionary entries through its content collection.
+This script fetches the content repository before Astro starts so the app can load dictionary entries and articles through their content collections.
 
 ### Configuration
 
@@ -33,7 +39,7 @@ Set these variables in `.env` or in the process environment:
 - `PUBLIC_CONTENT_REPO`: GitHub repository in `owner/repository` format, such as `jargonsdev/content`.
 - `PUBLIC_CONTENT_REPO_BRANCH_REF`: branch reference in `refs/heads/<branch>` format, such as `refs/heads/main`.
 
-The configured repository must contain a `dictionary/` directory. The repository and branch settings are also used by the editor when it creates contribution pull requests.
+The configured repository must contain a `dictionary/` directory for word entries and an `articles/` directory for article files. The repository and branch settings are also used by the editor when it creates dictionary or article contribution pull requests.
 
 ### When It Runs
 
@@ -53,7 +59,7 @@ node --env-file-if-exists=.env dev/sync-content.js
 
 1. On the first run, it shallow-clones the configured branch into `.content/` in the app repository.
 2. On subsequent runs, it verifies the checkout and that it has no local changes, fetches the configured branch, then checks out the fetched revision.
-3. It verifies that `dictionary/` exists and logs the content repository, branch, and commit SHA used.
+3. It verifies that `dictionary/` exists, loads article files from `articles/` through the article content collection, and logs the content repository, branch, and commit SHA used.
 
 The `.content/` directory is generated and ignored by Git. If it contains local changes, the script stops rather than overwriting them; remove or clean that generated checkout before running the sync again. This script always fetches the configured remote repository and does not support a local content-directory override.
 
@@ -408,7 +414,7 @@ The script performs these steps:
 - Astro components (`.astro`)
 - JSON (`.json`)
 - CSS (`.css`)
-- Markdown (`.md`)
+- Markdown (`.md`, `.mdx`)
 
 ### Error Handling
 

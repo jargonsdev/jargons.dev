@@ -1,8 +1,8 @@
 import app from "../../lib/octokit/app.js";
-import { forkRepository } from "../../lib/fork.js";
+import { forkRepository, getForkStatus } from "../../lib/fork.js";
 import { decrypt } from "../../lib/utils/crypto.js";
 import { submitWord } from "../../lib/submit-word.js";
-import { PROJECT_REPO_DETAILS } from "../../../constants.js";
+import { CONTENT_REPO_DETAILS } from "../../../constants.js";
 import { createBranch, deleteBranch } from "../../lib/branch.js";
 import { updateExistingWord, writeNewWord } from "../../lib/word-editor.js";
 import { capitalizeText, generateBranchName } from "../../lib/utils/index.js";
@@ -41,17 +41,50 @@ export async function POST({ request, cookies }) {
   const userOctokit = app.getUserOctokit({ token: accessToken.value });
   const jargonsdevOctokit = app.octokit;
 
-  // Fork repo
-  const fork = await forkRepository(userOctokit, PROJECT_REPO_DETAILS);
-  console.log("Project Fork: ", fork);
-
   try {
+    let forkStatus = await getForkStatus(userOctokit, CONTENT_REPO_DETAILS);
+    if (forkStatus.status === "out-of-date") {
+      return new Response(
+        JSON.stringify({
+          status: "out-of-date",
+          message: "Update your fork before submitting this contribution.",
+        }),
+        {
+          status: 409,
+          headers: { "Content-type": "application/json" },
+        },
+      );
+    }
+
+    let fork = forkStatus.fork;
+    if (!fork) {
+      fork = await forkRepository(userOctokit, CONTENT_REPO_DETAILS);
+      forkStatus = await getForkStatus(userOctokit, CONTENT_REPO_DETAILS);
+
+      if (forkStatus.status === "out-of-date") {
+        return new Response(
+          JSON.stringify({
+            status: "out-of-date",
+            message: "Update your fork before submitting this contribution.",
+          }),
+          {
+            status: 409,
+            headers: { "Content-type": "application/json" },
+          },
+        );
+      }
+
+      fork = forkStatus.fork ?? fork;
+    }
+
+    console.log("Content Fork: ", fork);
+
     // Create a branch for action
     const branch = await createBranch(
       userOctokit,
       {
         repoFullname: fork,
-        repoMainBranchRef: PROJECT_REPO_DETAILS.repoMainBranchRef,
+        repoMainBranchRef: CONTENT_REPO_DETAILS.repoMainBranchRef,
       },
       generateBranchName(action, title),
     );
@@ -101,7 +134,7 @@ export async function POST({ request, cookies }) {
       jargonsdevOctokit,
       userOctokit,
       action,
-      PROJECT_REPO_DETAILS,
+      CONTENT_REPO_DETAILS,
       forkedRepoDetails,
       {
         title,
@@ -164,7 +197,7 @@ export async function DELETE({ request, cookies }) {
   // const jargonsdevOctokit = app.octokit;
 
   // Fork repo
-  const fork = await forkRepository(userOctokit, PROJECT_REPO_DETAILS);
+  const fork = await forkRepository(userOctokit, CONTENT_REPO_DETAILS);
   console.log(fork, generateBranchName(action, title));
 
   try {

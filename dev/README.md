@@ -10,17 +10,54 @@ This script streamlines the process of creating a GitHub App required to run jar
 2. **Enter App Name:**
    - You will be prompted to enter an app name. The default app name is `jargons.dev-app-for-`, which you should append with your GitHub username to make it unique, example: `jargons.dev-app-for-babblebey`.
 
-3. **Create a New GitHub Repository:**
-   - Manually create a new GitHub repository with the name "jargons.dev-test" at [https://github.com/new](https://github.com/new).
+3. **Prepare a Content Repository:**
+   - Fork [jargonsdev/content](https://github.com/jargonsdev/content) to your account for local testing. The configured repository must contain a `dictionary/` directory.
 
 4. **Update the Environment Variables:**
    - Once the app is created, the script will create a `.env` file with the necessary variables.
-   - Open the `.env` file and replace the value of `PUBLIC_PROJECT_REPO` with your newly created repository's name. Example: `PUBLIC_PROJECT_REPO="your-username/jargons.dev-test"`
+   - Open the `.env` file and set `PUBLIC_CONTENT_REPO` to your content fork, for example: `PUBLIC_CONTENT_REPO="your-username/content"`.
 
 5. **Install the GitHub App:**
-   - Follow the link provided in the script output to install the GitHub App on your repository.
+   - Follow the link provided in the script output to install the GitHub App on your content fork. In production, the jargons.dev GitHub App must also be installed on `jargonsdev/content` with Issues write permission, and the repository must have the editor labels, so submitted pull requests can be labeled.
 
 This script simplifies the setup process for running <tt>jargons.dev</tt> locally and ensures that your GitHub App is configured correctly. If you encounter any issues during setup, please reach out or craeting an issue.
+
+## Sync Content Script
+
+This script fetches the content repository before Astro starts so the app can load dictionary entries through its content collection.
+
+### Configuration
+
+Set these variables in `.env` or in the process environment:
+
+- `PUBLIC_CONTENT_REPO`: GitHub repository in `owner/repository` format, such as `jargonsdev/content`.
+- `PUBLIC_CONTENT_REPO_BRANCH_REF`: branch reference in `refs/heads/<branch>` format, such as `refs/heads/main`.
+
+The configured repository must contain a `dictionary/` directory. The repository and branch settings are also used by the editor when it creates contribution pull requests.
+
+### When It Runs
+
+The sync runs automatically before:
+
+- `npm run dev`
+- `npm run start`
+- `npm run build`
+
+To run it manually:
+
+```bash
+node --env-file-if-exists=.env dev/sync-content.js
+```
+
+### How It Works
+
+1. On the first run, it shallow-clones the configured branch into `.content/` in the app repository.
+2. On subsequent runs, it verifies the checkout and that it has no local changes, fetches the configured branch, then checks out the fetched revision.
+3. It verifies that `dictionary/` exists and logs the content repository, branch, and commit SHA used.
+
+The `.content/` directory is generated and ignored by Git. If it contains local changes, the script stops rather than overwriting them; remove or clean that generated checkout before running the sync again. This script always fetches the configured remote repository and does not support a local content-directory override.
+
+
 
 ## Seed Vector Store Script
 
@@ -40,7 +77,6 @@ Before running this script, ensure you have:
 - All dependencies installed (`npm ci`)
 - `OPENAI_API_KEY`, `QDRANT_URL`  and `QDRANT_API_KEY` environment variables properly configured in your `.env` file
 - Network access to fetch from jargons.dev API
-- Sufficient disk space for temporary dictionary file
 
 ### Usage
 
@@ -53,19 +89,17 @@ npm run seed:jai
 The script performs these steps to prepare ✨jAI's knowledge base:
 
 1. **Data Fetching**: Downloads the complete dictionary from `https://jargons.dev/api/v1/browse`
-2. **File Processing**: Saves data locally and loads it using LangChain's JSONLoader
-3. **Document Splitting**: Breaks content into optimally-sized chunks (1000 chars with 200 overlap)
+2. **Document Creation**: Creates LangChain `Document` objects directly from the API response, attaching `slug` metadata to each word for future incremental updates
+3. **Document Splitting**: Breaks content into optimally-sized chunks (1000 chars with 200 overlap), preserving the slug metadata on every chunk
 4. **Vector Store Population**: Adds processed documents to ✨jAI's vector store in batches of 100
-5. **Cleanup**: Removes temporary files and provides completion summary
 
 ### Technical Implementation
 
 The script leverages several key technologies:
 
-- **LangChain JSONLoader**: Extracts title and content fields from dictionary entries
+- **LangChain Document**: Creates documents directly from API data with `metadata.slug` for traceability
 - **RecursiveCharacterTextSplitter**: Intelligently splits text while preserving context
 - **Batch Processing**: Prevents memory issues and provides progress feedback
-- **File System Operations**: Handles temporary file creation and cleanup
 
 ### Configuration Options
 
@@ -85,24 +119,144 @@ Key parameters that can be adjusted:
 
 The script includes robust error handling for:
 - Network connectivity issues during API calls
-- File system errors during temporary file operations
 - Vector store connection problems
 - Memory management during large batch processing
 
 ### Example Output
 
 ```
-Saved the dictionary file to /path/to/dev/dictionary.json
-Loaded 500 documents
-Split 1250 documents
+Fetched 500 words from the API
+Created 500 documents
+Split into 1250 chunks
 Added batch 1 of 13 (100 documents) to the vector store
 Added batch 2 of 13 (100 documents) to the vector store
 ...
 Added 1250 splits to the vector store
-Cleaned up the dictionary file at /path/to/dev/dictionary.json
 ```
 
 Once completed, ✨jAI will have access to the processed dictionary content and can provide intelligent responses about software engineering terms.
+
+> **Note:** After running a full seed, all vector points will include `metadata.slug`, which is required for incremental updates via the [Update Vector Store Script](#update-vector-store-script) to work correctly.
+
+## Update Vector Store Script
+
+This script performs **incremental updates** to ✨jAI's vector store when dictionary words are added, modified, or removed. Instead of re-seeding the entire collection, it targets only the changed words — making it fast and efficient for CI/CD use after new words are merged.
+
+### When to Use
+
+This script is primarily run automatically via the **Update Vector Store** GitHub Actions workflow when a new word PR is merged and the Vercel production deployment succeeds. You can also run it manually when you need to:
+- Add or update specific words in the vector store
+- Remove deleted words from the vector store
+- Fix vector store entries for particular terms
+
+### Prerequisites
+
+Before running this script, ensure you have:
+- All dependencies installed (`npm ci`)
+- `OPENAI_API_KEY`, `OPENAI_EMBEDDINGS_MODEL`, `QDRANT_URL` and `QDRANT_API_KEY` environment variables properly configured in your `.env` file
+- Network access to fetch from the jargons.dev production API
+- The vector store has been initially seeded with `metadata.slug` on all points (via `npm run seed:jai`)
+
+### Usage
+
+**Local Development:**
+```bash
+npm run update:jai -- --upsert slug1,slug2 --delete slug3,slug4
+```
+
+**CI/CD (without .env file):**
+```bash
+npm run update:jai:ci -- --upsert slug1,slug2 --delete slug3
+```
+
+### Flags
+
+- `--upsert <slugs>` — Comma-separated slugs of words to add or update. For each slug, the script deletes any existing chunks in Qdrant (by `metadata.slug` filter), fetches the latest content from the production API, splits it into chunks, and adds them to the vector store.
+- `--delete <slugs>` — Comma-separated slugs of words to remove. Deletes all chunks matching the slug from Qdrant.
+
+Both flags are optional, but at least one must be provided for the script to do anything.
+
+### How It Works
+
+The script performs these steps for each word:
+
+**For upserts (add/update):**
+1. **Delete Old Chunks**: Removes existing vector points matching `metadata.slug` via a Qdrant filter
+2. **Fetch Latest Content**: Downloads the word from `https://jargons.dev/api/v1/browse/{slug}`
+3. **Create Document**: Builds a LangChain `Document` with `metadata.slug` for traceability
+4. **Split into Chunks**: Breaks content into optimally-sized chunks (1000 chars with 200 overlap)
+5. **Add to Vector Store**: Upserts the new chunks into Qdrant
+
+**For deletes:**
+1. **Delete Chunks**: Removes all vector points matching `metadata.slug` via a Qdrant filter
+
+### Technical Implementation
+
+The script leverages several key technologies:
+
+- **LangChain Document**: Creates documents with `metadata.slug` for targeted updates
+- **Qdrant Filter-based Deletion**: Uses `vectorStore.delete({ filter })` with a `metadata.slug` match condition to precisely target existing chunks for a word
+- **RecursiveCharacterTextSplitter**: Same chunking config as the seed script (1000/200) for consistency
+- **Production API**: Fetches from the deployed site to ensure the vector store matches the live content
+
+### Configuration Options
+
+Required environment variables:
+
+- **QDRANT_URL**: Your Qdrant cluster endpoint (e.g., `https://your-cluster.gcp.cloud.qdrant.io`)
+- **QDRANT_API_KEY**: Your Qdrant cluster API key for authentication
+- **OPENAI_API_KEY**: Your OpenAI API Key for generating embeddings
+- **OPENAI_EMBEDDINGS_MODEL**: The embeddings model to use (e.g., `text-embedding-3-small`)
+
+### Automated via GitHub Actions
+
+The **Update Vector Store** workflow (`.github/workflows/update-vector-store.yml`) runs this script automatically:
+
+- **Trigger**: Fires on `deployment_status` events — specifically when Vercel reports a successful **Production** deployment
+- **Content Revision**: Each app build publishes `content-revision.json`, containing the content repository, branch, and full commit SHA used for that deployment
+- **Change Detection**: Compares `dictionary/` in `jargonsdev/content` against the last indexed revision, then upserts changed files and deletes vectors for removed files. If no marker exists, the workflow indexes the full dictionary.
+- **Progress Tracking**: Stores the indexed revision in `last-indexed-content-sha.txt` on the `vector-store-state` branch only after a successful vector update. The workflow creates the branch on its first successful automatic run and requires `contents: write` permission. Allow this branch to be created and updated in any repository rulesets.
+- **Out-of-order Deployments**: Ignores delayed deployment events whose content revision is already behind the indexed SHA, and stops on diverged history rather than moving the marker backward.
+- **Manual Trigger**: Can also be run from the GitHub Actions tab with custom `upsert_slugs` and `delete_slugs` inputs. Manual runs do not change the stored content SHA.
+- **Required Secrets**: `OPENAI_API_KEY`, `QDRANT_URL`, `QDRANT_API_KEY`
+- **Required Variables**: `OPENAI_EMBEDDINGS_MODEL`
+
+### Error Handling
+
+The script includes robust error handling for:
+- Unknown flags or flags missing required values (prints an error with usage instructions and exits with code 1)
+- No slugs provided (prints usage and exits gracefully with code 0)
+- Words not found on the production API (404 — warns and continues with remaining slugs)
+- Network connectivity issues
+- Vector store connection and deletion failures
+- Per-word error isolation (one failing slug doesn't block the others)
+- Non-zero exit code if any operation fails
+
+### Example Output
+
+```
+🚀 Starting incremental vector store update...
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📝 Words to upsert: api, closure
+🗑️  Words to delete: old-term
+
+🔄 Processing upsert for "api"...
+   Deleting old chunks for "api"...
+   Split into 3 chunk(s).
+   ✅ Upserted "api" (3 chunks)
+
+🔄 Processing upsert for "closure"...
+   Deleting old chunks for "closure"...
+   Split into 2 chunk(s).
+   ✅ Upserted "closure" (2 chunks)
+
+🗑️  Deleting "old-term" from vector store...
+   ✅ Deleted "old-term"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✨ Done! Upserted: 2, Deleted: 1, Failed: 0
+🎉 Vector store update completed successfully!
+```
 
 ## Vector Store Cluster Ping Script
 
@@ -164,7 +318,7 @@ Required environment variables:
 ### Automated Scheduling
 
 The script is automatically run via GitHub Actions:
-- **Schedule**: Every Sunday at 2 AM UTC
+- **Schedule**: Every Sunday and Wednesday at midnight UTC
 - **Manual Trigger**: Can be run manually from GitHub Actions tab
 - **Purpose**: Prevents cluster deletion due to inactivity
 
@@ -201,6 +355,16 @@ The script includes detailed error handling for:
 ```
 
 This script ensures your Qdrant cluster remains active and accessible for ✨jAI's vector search functionality.
+
+## GitHub Actions Workflow Linting
+
+Run actionlint to check workflow syntax, action inputs, expressions, and shell scripts:
+
+```bash
+npm run lint:actions
+```
+
+This command requires Go 1.25 or newer and runs the pinned actionlint v1.7.12 module. The code-quality workflow runs the same check in CI.
 
 ## Format-Staged Script
 

@@ -3,9 +3,7 @@ import { Image } from "astro:assets";
 import BaseLayout from "../../layouts/base.astro";
 import doAuth from "../../lib/actions/do-auth.js";
 import Navbar from "../../components/navbar.astro";
-import { buildStatsUrl } from "../../lib/utils/index.js";
 import Profile from "../../components/islands/profile.jsx";
-import { PROJECT_REPO_DETAILS, LABELS } from "../../../constants.js";
 import doContributionStats from "../../lib/actions/do-contribution-stats.js";
 import ContributionCTA from "../../components/contribution-cta.astro";
 
@@ -18,15 +16,8 @@ const { isAuthed, authedData: userData, getAuthUrl } = await doAuth(Astro);
 if (!isAuthed)
   return redirect(`/login?return_to=${encodeURIComponent(pathname)}`);
 
-const { newWords, editedWords, pendingWords } =
+const { totalWords, newWords, editedWords, pendingWords } =
   await doContributionStats(Astro);
-const totalWords = {
-  count: newWords.count + editedWords.count,
-  url: buildStatsUrl(
-    PROJECT_REPO_DETAILS.repoFullname,
-    `label:"${LABELS.VIA_EDITOR}" is:pr is:closed is:merged author:@me`,
-  ),
-};
 ---
 
 <BaseLayout
@@ -98,7 +89,7 @@ const totalWords = {
 
       <div class="grid md:grid-cols-2 gap-2">
         <!-- Total Words -->
-        <div class="p-6 space-y-2 rounded-lg border shadow-sm">
+        <div class="p-6 space-y-2 rounded-xl border shadow-sm">
           <div class="w-full flex justify-between">
             <div class="text-3xl font-bold tracking-tighter">
               {totalWords.count}
@@ -151,7 +142,7 @@ const totalWords = {
         </div>
 
         <!-- Pending Words -->
-        <div class="p-6 space-y-2 rounded-lg border shadow-sm">
+        <div class="p-6 space-y-2 rounded-xl border shadow-sm">
           <div class="w-full flex justify-between">
             <div class="text-3xl font-bold tracking-tighter">
               {pendingWords.count}
@@ -202,7 +193,7 @@ const totalWords = {
         </div>
 
         <!-- New Words -->
-        <div class="p-6 space-y-2 rounded-lg border shadow-sm">
+        <div class="p-6 space-y-2 rounded-xl border shadow-sm">
           <div class="w-full flex justify-between">
             <div class="text-3xl font-bold tracking-tighter">
               {newWords.count}
@@ -255,7 +246,7 @@ const totalWords = {
         </div>
 
         <!-- Edited Words -->
-        <div class="p-6 space-y-2 rounded-lg border shadow-sm">
+        <div class="p-6 space-y-2 rounded-xl border shadow-sm">
           <div class="w-full flex justify-between">
             <div class="text-3xl font-bold tracking-tighter">
               {editedWords.count}

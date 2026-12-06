@@ -166,10 +166,10 @@ const editUrl = `/editor/word/edit/${slug}`;
    * the only means of adding current word to recent searches when word is opened on client-side, will be..
    * .nice if we can find another means ;)
    */
-  $addToRecentSearchesFn({
-    word: document.querySelector("h1").textContent.trim(),
-    url: document.location.pathname,
-  });
+  const title = document.querySelector("main h1")?.textContent?.trim();
+  if (title) {
+    $addToRecentSearchesFn({ word: title, url: document.location.pathname });
+  }
 
   /**
    * Check for 'jai' parameter in URL and activate jAI Chat Widget if present

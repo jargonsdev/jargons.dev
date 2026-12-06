@@ -177,3 +177,12 @@ const authorUrl =
     </section>
   </main>
 </BaseLayout>
+
+<script>
+  import { $addToRecentSearchesFn } from "../../lib/stores/search.js";
+
+  const title = document.querySelector("main h1")?.textContent?.trim();
+  if (title) {
+    $addToRecentSearchesFn({ word: title, url: document.location.pathname });
+  }
+</script>

@@ -1,5 +1,4 @@
 import { atom, map } from "nanostores";
-import { normalizeAsUrl } from "../utils/index.js";
 
 export const $isSearchOpen = atom(false);
 
@@ -22,23 +21,11 @@ export function $addToRecentSearchesFn({ word, url }) {
     JSON.parse(localStorage.getItem("jargons.dev:recent_searches")) || {};
   $recentSearches.set({ ...storedSearches });
 
-  const key = normalizeAsUrl(word);
+  const searchEntries = Object.entries(storedSearches).filter(
+    ([, item]) => item?.url !== url,
+  );
 
-  const recentSearchesCopy = $recentSearches.get();
-
-  // Remove Search Entry If it already exists
-  if (recentSearchesCopy[key]) {
-    delete recentSearchesCopy[key];
-  }
-
-  const searchEntries = Object.entries(recentSearchesCopy);
-
-  // Remove one Search Entry when list reach a count of 5
-  if (searchEntries.length >= 5) {
-    searchEntries.pop();
-  }
-
-  const updatedEntries = [[key, { word, url }], ...searchEntries];
+  const updatedEntries = [[url, { word, url }], ...searchEntries].slice(0, 5);
 
   const updatedSearches = Object.fromEntries(updatedEntries);
   $recentSearches.set(updatedSearches);

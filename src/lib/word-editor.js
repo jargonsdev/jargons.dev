@@ -1,4 +1,7 @@
+import { LABELS } from "../../constants.js";
 import wordFileTemplate from "./templates/word.md.js";
+import editWordPRTemp from "./templates/edit-word-pr.md.js";
+import newWordPRTemp from "./templates/new-word-pr.md.js";
 import {
   getBranchNameFromRef,
   getRepoParts,
@@ -126,4 +129,82 @@ export async function getExistingWord(userOctokit, repoDetails, wordSlug) {
 function writeWordFileContent(title, content) {
   const file = wordFileTemplate;
   return file.replace("$title", title).replace("$content", content);
+}
+
+/**
+ * Submit a word change by creating a pull request in the content repository
+ * @param {import("octokit").Octokit} jargonsdevOctokit
+ * @param {import("octokit").Octokit} userOctokit
+ * @param {"new" | "edit"} action
+ * @param {{ repoFullname: string, repoMainBranchRef: string }} contentRepoDetails
+ * @param {{ repoFullname: string, repoChangeBranchRef: string }} forkedRepoDetails
+ * @param {{ title: string, content: string }} word
+ * @returns {Promise<object>} The created pull request API response data
+ * @todo implement (submit as) `draft` feature
+ */
+export async function submitWord(
+  jargonsdevOctokit,
+  userOctokit,
+  action,
+  contentRepoDetails,
+  forkedRepoDetails,
+  word,
+) {
+  const { repoFullname, repoMainBranchRef } = contentRepoDetails;
+  const { repoName, repoOwner } = getRepoParts(repoFullname);
+  const { repoOwner: forkedRepoOwner } = getRepoParts(
+    forkedRepoDetails.repoFullname,
+  );
+  const baseBranch = getBranchNameFromRef(repoMainBranchRef);
+  const headBranch = getBranchNameFromRef(
+    forkedRepoDetails.repoChangeBranchRef,
+  );
+
+  const title =
+    action === "new"
+      ? newWordPRTemp.title.replace("$word_title", word.title)
+      : editWordPRTemp.title.replace("$word_title", word.title);
+
+  const body =
+    action === "new"
+      ? newWordPRTemp.content
+          .replace("$word_title", word.title)
+          .replace("$word_content", word.content)
+      : editWordPRTemp.content
+          .replace("$word_title", word.title)
+          .replace("$word_content", word.content);
+
+  try {
+    const response = await userOctokit.request(
+      "POST /repos/{owner}/{repo}/pulls",
+      {
+        owner: repoOwner,
+        repo: repoName,
+        head: `${forkedRepoOwner}:${headBranch}`,
+        base: baseBranch,
+        title,
+        body,
+        maintainers_can_modify: true,
+      },
+    );
+
+    await jargonsdevOctokit.request(
+      "POST /repos/{owner}/{repo}/issues/{issue_number}/labels",
+      {
+        owner: repoOwner,
+        repo: repoName,
+        issue_number: response.data.number,
+        labels: [
+          action === "new" ? LABELS.NEW_WORD : LABELS.EDIT_WORD,
+          LABELS.VIA_EDITOR,
+        ],
+      },
+    );
+
+    return response.data;
+  } catch (error) {
+    throw new Error(`Error occurred while submitting word "${word.title}"`, {
+      cause: error,
+    });
+  }
 }

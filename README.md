@@ -22,7 +22,7 @@
 
 ### System Architecture
 
-See https://excalidraw.com/#json=604gwDWghu-9ClHX3j83x,WRbAfnM6lzRUCSxucR8qCg
+See https://excalidraw.com/#json=s_Y0BUtPLQA3bYh2qDTq6,G_UYkS_IHcN0aYdUxx1YYg
 
 ## Run Project Locally
 

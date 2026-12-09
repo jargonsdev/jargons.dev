@@ -1,5 +1,5 @@
 ---
-import JargonsdevLogo from "./jargonsdev-logo.astro";
+import JargonsdevHoliday26Logo from "./jargonsdev-holiday-26-logo.astro";
 
 const { returnNav = { label: "Back", location: "../" } } = Astro.props;
 ---
@@ -7,11 +7,11 @@ const { returnNav = { label: "Back", location: "../" } } = Astro.props;
 <nav
   class="@container sticky top-0 z-40 bg-white flex items-center justify-between px-5 md:px-6 py-4"
 >
-  <div class="flex items-center space-x-4 md:space-x-6">
+  <div class="flex-none flex items-center space-x-4 md:space-x-6">
     <a
       href={returnNav.location}
       data-word-editor-back={returnNav.confirmDiscard ? "" : undefined}
-      class="flex items-center w-6 h-6 justify-center bg-none hover:bg-black text-black hover:text-white rounded-full border border-black/60 transition-color ease-in-out duration-400"
+      class="flex-none flex items-center w-6 h-6 justify-center bg-none hover:bg-black text-black hover:text-white rounded-full border border-black/60 transition-color ease-in-out duration-400"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -32,7 +32,9 @@ const { returnNav = { label: "Back", location: "../" } } = Astro.props;
         {returnNav.label}
       </span>
     </a>
-    <JargonsdevLogo class="drop-shadow drop-shadow-color-black h-10 md:h-12" />
+    <JargonsdevHoliday26Logo
+      class="drop-shadow drop-shadow-color-black w-auto h-9 md:h-12"
+    />
   </div>
   <slot />
 </nav>

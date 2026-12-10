@@ -1,6 +1,6 @@
 <div align="center" style="margin-top: 12px">
   <a href="https://www.jargons.dev">
-    <img width="700" alt="jargons.dev" src="https://github.com/user-attachments/assets/1f128bb5-5a64-404d-bfb8-d5c48fdc8896">
+    <img width="700" alt="jargons.dev" src="/public/jargonsdev-holiday-26-logo.webp">
   </a>
   <h1><tt>jargons.dev</tt></h1>
   <h3>The Developer Literacy and Education Platform</h3>

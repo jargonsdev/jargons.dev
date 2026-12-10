@@ -4,8 +4,8 @@ import BaseLayout from "../layouts/base.astro";
 import doAuth from "../lib/actions/do-auth.js";
 import Search from "../components/islands/search.jsx";
 import Profile from "../components/islands/profile.jsx";
-import JargonsdevLogo from "../components/jargonsdev-logo.astro";
 import RecentSearches from "../components/islands/recent-searches.jsx";
+import JargonsdevHoliday26Logo from "../components/jargonsdev-holiday-26-logo.astro";
 
 const { isAuthed, authedData, getAuthUrl } = await doAuth(Astro);
 if (Astro.url.searchParams.get("code")) return Astro.redirect("/");
@@ -94,7 +94,7 @@ if (now - cache.timestamp > CACHE_TTL || cache.count === 0) {
   >
     <!-- Title -->
     <div class="mb-4 md:mb-6">
-      <JargonsdevLogo
+      <JargonsdevHoliday26Logo
         class="drop-shadow-md drop-shadow-color-black w-[80%] md:w-[60%]"
       />
     </div>

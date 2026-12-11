@@ -4,6 +4,8 @@ import BaseLayout from "../layouts/base.astro";
 import doAuth from "../lib/actions/do-auth.js";
 import Search from "../components/islands/search.jsx";
 import Profile from "../components/islands/profile.jsx";
+import DictionaryIcon from "../components/dictionary-icon.astro";
+import ArticleIcon from "../components/articles-icon.astro";
 import RecentSearches from "../components/islands/recent-searches.jsx";
 import JargonsdevHoliday26Logo from "../components/jargonsdev-holiday-26-logo.astro";
 
@@ -11,6 +13,7 @@ const { isAuthed, authedData, getAuthUrl } = await doAuth(Astro);
 if (Astro.url.searchParams.get("code")) return Astro.redirect("/");
 
 const dictionary = await getCollection("dictionary");
+const articles = await getCollection("articles");
 
 // Simple in-memory cache for stargazers count (1 hour TTL)
 const CACHE_TTL = 60 * 60 * 1000; // 1 hour in milliseconds
@@ -40,7 +43,7 @@ if (now - cache.timestamp > CACHE_TTL || cache.count === 0) {
 
 <BaseLayout
   pageTitle="Jargons.dev"
-  subtitle="Simplified Meaning & Definition to Technical Terms"
+  subtitle="The Developer Literacy and Education Platform"
   class:list="min-h-dvh flex flex-col"
 >
   <nav
@@ -89,22 +92,33 @@ if (now - cache.timestamp > CACHE_TTL || cache.count === 0) {
     />
   </nav>
 
-  <main
-    class="w-full flex flex-col grow max-w-screen-lg p-5 justify-center mx-auto"
-  >
-    <!-- Title -->
-    <div class="mb-4 md:mb-6">
-      <JargonsdevHoliday26Logo
-        class="drop-shadow-md drop-shadow-color-black w-[80%] md:w-[60%]"
-      />
-    </div>
+  <main class="w-full flex flex-col grow max-w-screen-lg p-5 mx-auto">
+    <div class="flex min-h-[clamp(18rem,55dvh,28rem)] flex-col justify-end">
+      <!-- Title -->
+      <div class="mb-4 md:mb-6">
+        <JargonsdevHoliday26Logo
+          class="drop-shadow-md drop-shadow-color-black w-[80%] md:w-[60%]"
+        />
+      </div>
 
-    <!-- Search -->
-    <Search triggerSize="md" dictionary={dictionary} client:load />
-
-    <!-- Browse words -->
-    <div class="ml-2 mt-4 md:mt-6">
-      <a href="/browse">Browse Words</a>
+      <!-- Search -->
+      <Search triggerSize="md" content={{ dictionary, articles }} client:load />
+      <div class="ml-2 mt-4 flex flex-wrap gap-x-6 gap-y-2 md:mt-6">
+        <a
+          href="/browse"
+          class="flex items-center gap-2 no-underline hover:underline"
+        >
+          <DictionaryIcon class="size-5" />
+          <span>Browse Words</span>
+        </a>
+        <a
+          href="/articles"
+          class="flex items-center gap-2 no-underline hover:underline"
+        >
+          <ArticleIcon class="size-5" />
+          <span>Explore Articles</span>
+        </a>
+      </div>
     </div>
 
     <!-- Recent Word Look Up -->

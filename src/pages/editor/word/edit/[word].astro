@@ -1,14 +1,14 @@
 ---
 import matter from "gray-matter";
-import BaseLayout from "../../../layouts/base.astro";
-import Navbar from "../../../components/navbar.astro";
-import doAuth from "../../../lib/actions/do-auth.js";
-import doEditWord from "../../../lib/actions/do-edit-word.js";
-import { resolveEditorActionFromPathname } from "../../../lib/utils/index.js";
+import BaseLayout from "../../../../layouts/base.astro";
+import Navbar from "../../../../components/navbar.astro";
+import doAuth from "../../../../lib/actions/do-auth.js";
+import doEditWord from "../../../../lib/actions/do-edit-word.js";
+import { resolveEditorActionFromPathname } from "../../../../lib/utils/index.js";
 import WordEditor, {
   EditorActions as WordEditorActions,
   TogglePreview,
-} from "../../../components/islands/word-editor.jsx";
+} from "../../../../components/islands/word-editor.jsx";
 
 const {
   url: { pathname },
@@ -35,7 +35,7 @@ const action = resolveEditorActionFromPathname(pathname);
       confirmDiscard: true,
     }}
   >
-    <div class="flex flex-wrap items-center justify-end gap-2">
+    <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
       <TogglePreview client:load />
       <WordEditorActions client:load>
         <span class="flex items-center gap-2">
@@ -43,7 +43,7 @@ const action = resolveEditorActionFromPathname(pathname);
           <svg viewBox="0 0 24 24" fill="currentColor" class="size-5">
             <path
               fill-rule="evenodd"
-              d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25Zm4.28 10.28a.75.75 0 0 0 0-1.06l-3-3a.75.75 0 1 0-1.06 1.06l1.72 1.72H8.25a.75.75 0 0 0 0 1.5h5.69l-1.72 1.72a.75.75 0 1 0 1.06 1.06l3-3Z"
+              d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75Zm4.28 10.28a.75.75 0 0 0 0-1.06l-3-3a.75.75 0 1 0-1.06 1.06l1.72 1.72H8.25a.75.75 0 0 0 0 1.5h5.69l-1.72 1.72a.75.75 0 1 0 1.06 1.06l3-3Z"
               clip-rule="evenodd"
             >
             </path>
@@ -54,10 +54,6 @@ const action = resolveEditorActionFromPathname(pathname);
   </Navbar>
 
   <main class="flex grow px-2 md:px-6 pb-20 lg:pb-4">
-    <!-- 
-      hahahaha `action` could have easily been "edit" instead of 
-      computing with `resolveEditorActionFromPathname`
-    -->
     <WordEditor
       action={action}
       title={word.data.title}

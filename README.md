@@ -8,7 +8,7 @@
 
 ## About
 
-<tt>jargons.dev</tt> is an open source developer literacy and education platform. It helps people understand software development, engineering, and technology through community-created learning resources. The dictionary is its first content collection, with room to grow into additional formats.
+<tt>jargons.dev</tt> is an open source developer literacy and education platform. It helps people understand software development, engineering, and technology through community-created learning resources, including a dictionary of technical terms and educational articles.
 
 ## Tech Stack and Architecture
 
@@ -22,7 +22,7 @@
 
 ### System Architecture
 
-See https://excalidraw.com/#json=LNystqH62oqkWZaBLQ8l3,daK21Ngah4Vo1LRMcGipCg
+See https://excalidraw.com/#json=s_Y0BUtPLQA3bYh2qDTq6,G_UYkS_IHcN0aYdUxx1YYg
 
 ## Run Project Locally
 
@@ -104,7 +104,7 @@ npm run test:coverage # Generate coverage report
 We welcome contributions to jargons.dev! There are two main ways you can contribute to:
 
 1. **Content Contribution:**
-   Use the Jargons Editor at [jargons.dev/editor](https://jargons.dev/editor) to suggest dictionary changes. Content is maintained in the separate [jargonsdev/content](https://github.com/jargonsdev/content) repository; see its README for direct contribution guidance.
+   Use the Jargons Editor at [jargons.dev/editor](https://jargons.dev/editor) to suggest content changes. Content is maintained in the separate [jargonsdev/content](https://github.com/jargonsdev/content) repository; see its README for direct contribution guidance.
 
 2. **Core Contributions:**
    For issue reporting, code and documentation improvements, bug fixes, or feature enhancements to the website, contribute to this repository.

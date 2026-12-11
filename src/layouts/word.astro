@@ -6,14 +6,24 @@ import BaseLayout from "./base.astro";
 import { getCollection } from "astro:content";
 import Navbar from "../components/navbar.astro";
 import Search from "../components/islands/search.jsx";
-import { buildWordSlug, getExcerpt, getKeywords } from "../lib/utils/index.js";
+import ArticleIcon from "../components/articles-icon.astro";
+import {
+  buildWordSlug,
+  getExcerpt,
+  getKeywords,
+  sortArticlesByDate,
+} from "../lib/utils/index.js";
 import JAIFollowUpChatWidget, {
   JAIFollowUpChatWidgetTrigger,
 } from "../../apps/jai/components/follow-up-chat.jsx";
 
 const { frontmatter, slug } = Astro.props;
 const dictionary = await getCollection("dictionary");
+const articles = await getCollection("articles");
 const wordSlug = Astro.url.pathname.split("/").filter(Boolean).at(-1) ?? "";
+const relatedArticles = sortArticlesByDate(
+  articles.filter((article) => article.data.relatedWords.includes(wordSlug)),
+);
 const word = dictionary.find((entry) => buildWordSlug(entry.id) === wordSlug);
 const excerpt = getExcerpt(word?.body);
 const keywords = getKeywords(frontmatter.title, word?.body);
@@ -27,7 +37,7 @@ const ogImageUrl = new URL(
  * @todo implement a better way to resolve the `slug` used in the `editUrl`
  * `frontmatter.url.split("/")*****` will not scale when we bring in internationalization
  */
-const editUrl = `/editor/edit/${slug}`;
+const editUrl = `/editor/word/edit/${slug}`;
 ---
 
 <BaseLayout
@@ -38,12 +48,18 @@ const editUrl = `/editor/edit/${slug}`;
 >
   <div class="main-wrapper">
     <Navbar>
-      <Search triggerSize="sm" dictionary={dictionary} client:load />
+      <div class="ml-auto">
+        <Search
+          triggerSize="sm"
+          content={{ dictionary, articles }}
+          client:load
+        />
+      </div>
     </Navbar>
 
-    <main class="max-w-screen-lg p-5 md:mt-10 mx-auto min-h-screen space-y-6">
-      <div class="w-full">
-        <h1 class="text-3xl md:text-7xl font-black">
+    <main class="max-w-screen-lg p-5 md:mt-10 mx-auto min-h-screen">
+      <header class="w-full mb-6">
+        <h1 class="text-3xl font-black leading-tight md:text-6xl">
           {frontmatter.title}
         </h1>
         <!-- Metatab -->
@@ -88,11 +104,57 @@ const editUrl = `/editor/edit/${slug}`;
             <span>Suggest Improvement</span>
           </a>
         </div>
-      </div>
+      </header>
       <!-- Meaning -->
-      <article class="w-full max-w-screen-lg prose">
+      <article class="w-full max-w-screen-lg prose mb-12">
         <slot />
       </article>
+      {
+        relatedArticles.length > 0 && (
+          <section
+            class="relative border-t border-gray-100 pt-4"
+            aria-labelledby="related-articles-title"
+          >
+            <h2
+              id="related-articles-title"
+              class="flex items-center absolute -top-4 left-0 pr-2 bg-white text-xl font-bold"
+            >
+              <span aria-hidden="true">
+                <ArticleIcon class="size-6 mr-1" />
+              </span>
+              Related Articles
+            </h2>
+            <ul class="mt-4 grid gap-4 md:grid-cols-2">
+              {relatedArticles.map((article) => (
+                <li>
+                  <a
+                    class="group p-2 flex min-h-28 overflow-hidden rounded-xl shadow bg-black/90 text-white no-underline hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                    href={`/articles/${encodeURIComponent(article.id)}`}
+                  >
+                    <span class="relative w-24 shrink-0 bg-neutral-900 rounded-xl overflow-hidden sm:w-32">
+                      <img
+                        src={article.data.cover.url}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        class="absolute inset-0 h-full w-full object-cover"
+                      />
+                    </span>
+                    <span class="min-w-0 self-center px-4 py-2 sm:px-5 my-auto">
+                      <span class="line-clamp-2 break-words font-semibold leading-snug group-hover:underline">
+                        {article.data.title}
+                      </span>
+                      <span class="mt-2 line-clamp-2 text-xs font-normal leading-relaxed text-white/70">
+                        {article.data.description}
+                      </span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
     </main>
   </div>
 
@@ -111,10 +173,10 @@ const editUrl = `/editor/edit/${slug}`;
    * the only means of adding current word to recent searches when word is opened on client-side, will be..
    * .nice if we can find another means ;)
    */
-  $addToRecentSearchesFn({
-    word: document.querySelector("h1").textContent.trim(),
-    url: document.location.pathname,
-  });
+  const title = document.querySelector("main h1")?.textContent?.trim();
+  if (title) {
+    $addToRecentSearchesFn({ title, url: document.location.pathname });
+  }
 
   /**
    * Check for 'jai' parameter in URL and activate jAI Chat Widget if present

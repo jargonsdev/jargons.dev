@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
-  writeNewWord,
-  updateExistingWord,
   getExistingWord,
+  submitWord,
+  updateExistingWord,
+  writeNewWord,
 } from "../../../src/lib/word-editor.js";
+import { LABELS } from "../../../constants.js";
 import {
   sampleWords,
   sampleRepoDetails,
@@ -499,6 +501,217 @@ describe("word-editor.js", () => {
       await expect(
         getExistingWord(userOctokit, repoDetails, "NonExistentWord"),
       ).rejects.toThrow('Error getting "NonExistentWord" from dictionary');
+    });
+  });
+
+  describe("submitWord", () => {
+    let jargonsdevOctokit;
+    let submitUserOctokit;
+    let projectRepoDetails;
+
+    beforeEach(() => {
+      jargonsdevOctokit = createMockOctokit();
+      submitUserOctokit = createMockOctokit();
+      projectRepoDetails = { ...sampleRepoDetails.project };
+    });
+
+    async function mockSuccessfulSubmission() {
+      submitUserOctokit.request.mockResolvedValueOnce({
+        data: { id: 123, number: 456, title: "Add new word: API" },
+      });
+      jargonsdevOctokit.request.mockResolvedValueOnce({ data: [] });
+    }
+
+    it("should generate the new-word PR title", async () => {
+      await mockSuccessfulSubmission();
+
+      await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "new",
+        projectRepoDetails,
+        forkedRepoDetails,
+        sampleWords.api,
+      );
+
+      expect(submitUserOctokit.request).toHaveBeenCalledWith(
+        "POST /repos/{owner}/{repo}/pulls",
+        expect.objectContaining({ title: "Dictionary (New Word): API" }),
+      );
+    });
+
+    it("should generate the edit-word PR title", async () => {
+      await mockSuccessfulSubmission();
+
+      await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "edit",
+        projectRepoDetails,
+        forkedRepoDetails,
+        sampleWords.api,
+      );
+
+      expect(submitUserOctokit.request).toHaveBeenCalledWith(
+        "POST /repos/{owner}/{repo}/pulls",
+        expect.objectContaining({ title: "Dictionary (Edit Word): API" }),
+      );
+    });
+
+    it("should render word content in the PR body", async () => {
+      await mockSuccessfulSubmission();
+
+      await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "new",
+        projectRepoDetails,
+        forkedRepoDetails,
+        sampleWords.api,
+      );
+
+      const callArgs = submitUserOctokit.request.mock.calls[0][1];
+      expect(callArgs.body).toContain("API");
+      expect(callArgs.body).toContain("Application Programming Interface");
+    });
+
+    it("should assign new-word and editor labels", async () => {
+      await mockSuccessfulSubmission();
+
+      await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "new",
+        projectRepoDetails,
+        forkedRepoDetails,
+        sampleWords.api,
+      );
+
+      expect(jargonsdevOctokit.request).toHaveBeenCalledWith(
+        "POST /repos/{owner}/{repo}/issues/{issue_number}/labels",
+        expect.objectContaining({
+          labels: [LABELS.NEW_WORD, LABELS.VIA_EDITOR],
+        }),
+      );
+    });
+
+    it("should assign edit-word and editor labels", async () => {
+      await mockSuccessfulSubmission();
+
+      await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "edit",
+        projectRepoDetails,
+        forkedRepoDetails,
+        sampleWords.api,
+      );
+
+      expect(jargonsdevOctokit.request).toHaveBeenCalledWith(
+        "POST /repos/{owner}/{repo}/issues/{issue_number}/labels",
+        expect.objectContaining({
+          labels: [LABELS.EDIT_WORD, LABELS.VIA_EDITOR],
+        }),
+      );
+    });
+
+    it("should parse repository and branch details", async () => {
+      await mockSuccessfulSubmission();
+
+      await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "new",
+        projectRepoDetails,
+        forkedRepoDetails,
+        sampleWords.api,
+      );
+
+      expect(submitUserOctokit.request).toHaveBeenCalledWith(
+        "POST /repos/{owner}/{repo}/pulls",
+        expect.objectContaining({
+          owner: "jargonsdev",
+          repo: "jargons.dev",
+          base: "main",
+          head: "testuser:add-word-api",
+          maintainers_can_modify: true,
+        }),
+      );
+    });
+
+    it("should preserve complex branch references", async () => {
+      await mockSuccessfulSubmission();
+      const complexForkedRepoDetails = {
+        ...forkedRepoDetails,
+        repoChangeBranchRef: "refs/heads/feature/add-word-api",
+      };
+
+      await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "new",
+        projectRepoDetails,
+        complexForkedRepoDetails,
+        sampleWords.api,
+      );
+
+      expect(submitUserOctokit.request).toHaveBeenCalledWith(
+        "POST /repos/{owner}/{repo}/pulls",
+        expect.objectContaining({ head: "testuser:feature/add-word-api" }),
+      );
+    });
+
+    it("should propagate PR creation errors", async () => {
+      submitUserOctokit.request.mockRejectedValueOnce(new Error("API Error"));
+
+      await expect(
+        submitWord(
+          jargonsdevOctokit,
+          submitUserOctokit,
+          "new",
+          projectRepoDetails,
+          forkedRepoDetails,
+          sampleWords.api,
+        ),
+      ).rejects.toThrow('Error occurred while submitting word "API"');
+      expect(jargonsdevOctokit.request).not.toHaveBeenCalled();
+    });
+
+    it("should propagate label assignment errors", async () => {
+      submitUserOctokit.request.mockResolvedValueOnce({
+        data: { id: 123, number: 456 },
+      });
+      jargonsdevOctokit.request.mockRejectedValueOnce(new Error("Label Error"));
+
+      await expect(
+        submitWord(
+          jargonsdevOctokit,
+          submitUserOctokit,
+          "new",
+          projectRepoDetails,
+          forkedRepoDetails,
+          sampleWords.api,
+        ),
+      ).rejects.toThrow('Error occurred while submitting word "API"');
+    });
+
+    it("should return PR data on successful submission", async () => {
+      await mockSuccessfulSubmission();
+
+      const result = await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "new",
+        projectRepoDetails,
+        forkedRepoDetails,
+        sampleWords.api,
+      );
+
+      expect(result).toEqual({
+        id: 123,
+        number: 456,
+        title: "Add new word: API",
+      });
     });
   });
 });

@@ -1,0 +1,228 @@
+---
+import { getCollection, render } from "astro:content";
+import BaseLayout from "../../layouts/base.astro";
+import Navbar from "../../components/navbar.astro";
+import Search from "../../components/islands/search.jsx";
+import DictionaryIcon from "../../components/dictionary-icon.astro";
+import { buildWordSlug, formatArticleDate } from "../../lib/utils/index.js";
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const articles = await getCollection("articles");
+  return articles.map((article) => ({
+    params: { slug: article.id },
+    props: { article },
+  }));
+}
+
+const { article } = Astro.props;
+const { Content } = await render(article);
+const dictionary = await getCollection("dictionary");
+const articles = await getCollection("articles");
+const relatedWords = article.data.relatedWords.flatMap((slug) => {
+  const word = dictionary.find((entry) => buildWordSlug(entry.id) === slug);
+  return word ? [{ slug, title: word.data.title }] : [];
+});
+const authorName = article.data.author.name || article.data.author.github;
+const authorUrl =
+  article.data.author.url ||
+  (article.data.author.github
+    ? `https://github.com/${article.data.author.github}`
+    : undefined);
+---
+
+<BaseLayout
+  pageTitle={article.data.title}
+  description={article.data.description}
+  keywords={article.data.tags}
+  ogImageUrl={article.data.cover.url}
+  canonicalUrl={article.data.canonicalUrl}
+  ogType="article"
+  class="min-h-screen"
+>
+  <Navbar returnNav={{ label: "Back to Articles", location: "/articles" }}>
+    <div class="ml-auto">
+      <Search triggerSize="sm" content={{ dictionary, articles }} client:load />
+    </div>
+  </Navbar>
+
+  <main class="max-w-screen-lg p-5 md:mt-10 mx-auto min-h-screen mb-20">
+    <header class="mx-auto mb-6">
+      <h1
+        class="text-3xl font-black leading-tight tracking-tighter md:text-6xl"
+      >
+        {article.data.title}
+      </h1>
+      <p class="md:w-10/12 mt-2 leading-relaxed text-gray-600">
+        {article.data.description}
+      </p>
+
+      <!-- Metatab -->
+      <div class="flex items-center justify-between mt-4">
+        <div
+          class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600"
+        >
+          <span>
+            By {
+              authorUrl ? (
+                <a
+                  href={authorUrl}
+                  rel="noopener noreferrer"
+                  class="font-semibold text-black"
+                >
+                  {authorName}
+                </a>
+              ) : (
+                <strong class="text-black">{authorName}</strong>
+              )
+            }
+          </span>
+          <span aria-hidden="true">/</span>
+          <time datetime={article.data.publishedAt.toISOString()}>
+            {formatArticleDate(article.data.publishedAt)}
+          </time>
+        </div>
+        <!-- Edit Button -->
+        <a
+          href={`/editor/article/edit/${encodeURIComponent(article.id)}`}
+          class="flex items-center space-x-0.5 text-xs"
+        >
+          <svg
+            class="w-4 h-4"
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            fill="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M11.32 6.176H5c-1.105 0-2 .949-2 2.118v10.588C3 20.052 3.895 21 5 21h11c1.105 0 2-.948 2-2.118v-7.75l-3.914 4.144A2.46 2.46 0 0 1 12.81 16l-2.681.568c-1.75.37-3.292-1.263-2.942-3.115l.536-2.839c.097-.512.335-.983.684-1.352l2.914-3.086Z"
+              clip-rule="evenodd"
+            >
+            </path>
+            <path
+              fill-rule="evenodd"
+              d="M19.846 4.318a2.148 2.148 0 0 0-.437-.692 2.014 2.014 0 0 0-.654-.463 1.92 1.92 0 0 0-1.544 0 2.014 2.014 0 0 0-.654.463l-.546.578 2.852 3.02.546-.579a2.14 2.14 0 0 0 .437-.692 2.244 2.244 0 0 0 0-1.635ZM17.45 8.721 14.597 5.7 9.82 10.76a.54.54 0 0 0-.137.27l-.536 2.84c-.07.37.239.696.588.622l2.682-.567a.492.492 0 0 0 .255-.145l4.778-5.06Z"
+              clip-rule="evenodd"
+            >
+            </path>
+          </svg>
+          <span>Suggest Improvement</span>
+        </a>
+      </div>
+    </header>
+
+    <figure class="mb-6">
+      <img
+        src={article.data.cover.url}
+        alt={article.data.cover.alt}
+        decoding="async"
+        class="aspect-[2/1] w-full rounded-xl object-cover bg-gray-100"
+      />
+    </figure>
+
+    <article
+      class="prose w-full max-w-screen-lg prose-pre:overflow-x-auto mb-6"
+    >
+      <Content />
+    </article>
+
+    <section class="mx-auto mt-12">
+      {
+        article.data.tags.length > 0 && (
+          <div
+            class="relative border-t border-gray-100 pt-4 mb-12"
+            aria-labelledby="tags"
+          >
+            <h2
+              id="tags"
+              class="flex items-center absolute -top-4 left-0 pr-2 bg-white text-xl font-bold"
+            >
+              <span aria-hidden="true">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="size-6 mr-1"
+                >
+                  <line x1="4" x2="20" y1="9" y2="9" />
+                  <line x1="4" x2="20" y1="15" y2="15" />
+                  <line x1="10" x2="8" y1="3" y2="21" />
+                  <line x1="16" x2="14" y1="3" y2="21" />
+                </svg>
+              </span>
+              Tags
+            </h2>
+            <p class="font-mono text-sm font-medium text-gray-700 mt-2">
+              {article.data.tags.join(", ")}
+            </p>
+          </div>
+        )
+      }
+      {
+        relatedWords.length > 0 && (
+          <div
+            class="relative border-t border-gray-100 pt-4"
+            aria-labelledby="related-words-title"
+          >
+            <h2
+              id="related-words-title"
+              class="flex items-center absolute -top-4 left-0 pr-2 bg-white text-xl font-bold"
+            >
+              <span aria-hidden="true">
+                <DictionaryIcon class="size-6 mr-1" />
+              </span>
+              Related Words
+            </h2>
+            <ul class="mt-4 flex flex-wrap gap-3">
+              {relatedWords.map((word) => (
+                <li>
+                  <a
+                    href={`/browse/${encodeURIComponent(word.slug)}`}
+                    class="group px-4 py-2 gap-2 bg-black/90 inline-flex max-w-full items-stretch overflow-hidden rounded-xl shadow hover:bg-black text-white no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 transition-transform"
+                  >
+                    <span class="rounded-lg self-center truncate font-medium">
+                      {word.title}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      class="hidden items-center group-hover:flex"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        class="size-5"
+                      >
+                        <path
+                          fill-rule="evenodd"
+                          d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25Zm4.28 10.28a.75.75 0 0 0 0-1.06l-3-3a.75.75 0 1 0-1.06 1.06l1.72 1.72H8.25a.75.75 0 0 0 0 1.5h5.69l-1.72 1.72a.75.75 0 1 0 1.06 1.06l3-3Z"
+                          clip-rule="evenodd"
+                        />
+                      </svg>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  import { $addToRecentSearchesFn } from "../../lib/stores/search.js";
+
+  const title = document.querySelector("main h1")?.textContent?.trim();
+  if (title) {
+    $addToRecentSearchesFn({ title, url: document.location.pathname });
+  }
+</script>

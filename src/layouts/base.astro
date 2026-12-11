@@ -16,7 +16,12 @@ const {
   ogImageUrl = new URL("/og.png", siteOrigin).href,
   description = SITE_META_DESCRIPTION,
   subtitle = SITE_META_SUBTITLE,
+  ogType = "website",
+  canonicalUrl: providedCanonicalUrl,
 } = props;
+const resolvedCanonicalUrl = providedCanonicalUrl
+  ? new URL(providedCanonicalUrl)
+  : canonicalUrl;
 ---
 
 <html lang="en">
@@ -25,18 +30,19 @@ const {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
+    <link rel="canonical" href={resolvedCanonicalUrl.href} />
     <meta name="description" content={description} />
     <meta name="keyword" content={keywords.join(",")} />
 
-    <meta property="og:url" content={canonicalUrl.href} />
-    <meta property="og:type" content="website" />
+    <meta property="og:url" content={resolvedCanonicalUrl.href} />
+    <meta property="og:type" content={ogType} />
     <meta property="og:title" content={`${pageTitle} - ${subtitle}`} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImageUrl} />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta property="twitter:domain" content={canonicalUrl.host} />
-    <meta property="twitter:url" content={canonicalUrl.href} />
+    <meta property="twitter:domain" content={resolvedCanonicalUrl.host} />
+    <meta property="twitter:url" content={resolvedCanonicalUrl.href} />
     <meta name="twitter:title" content={`${pageTitle} - ${subtitle}`} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />

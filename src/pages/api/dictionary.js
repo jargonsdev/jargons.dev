@@ -1,10 +1,13 @@
 import app from "../../lib/octokit/app.js";
 import { forkRepository, getForkStatus } from "../../lib/fork.js";
 import { decrypt } from "../../lib/utils/crypto.js";
-import { submitWord } from "../../lib/submit-word.js";
 import { CONTENT_REPO_DETAILS } from "../../../constants.js";
 import { createBranch, deleteBranch } from "../../lib/branch.js";
-import { updateExistingWord, writeNewWord } from "../../lib/word-editor.js";
+import {
+  submitWord,
+  updateExistingWord,
+  writeNewWord,
+} from "../../lib/word-editor.js";
 import { capitalizeText, generateBranchName } from "../../lib/utils/index.js";
 
 /**

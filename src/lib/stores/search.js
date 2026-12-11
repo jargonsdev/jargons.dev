@@ -1,11 +1,10 @@
 import { atom, map } from "nanostores";
-import { normalizeAsUrl } from "../utils/index.js";
 
 export const $isSearchOpen = atom(false);
 
 /**
  * @typedef {Object} SearchedItem
- * @property {string} word
+ * @property {string} title
  * @property {string} url
  */
 
@@ -13,32 +12,35 @@ export const $isSearchOpen = atom(false);
 export const $recentSearches = map({});
 
 /**
+ * Read recent search history, including entries saved with the previous field name
+ * @returns {Record<string, SearchedItem>}
+ */
+export function getRecentSearches() {
+  const storedSearches =
+    JSON.parse(localStorage.getItem("jargons.dev:recent_searches")) || {};
+
+  return Object.fromEntries(
+    Object.entries(storedSearches).map(([key, item]) => [
+      key,
+      { title: item.title ?? item.word, url: item.url },
+    ]),
+  );
+}
+
+/**
  * Add search term to recent search history
  * @param {SearchedItem} item
  */
-export function $addToRecentSearchesFn({ word, url }) {
+export function $addToRecentSearchesFn({ title, url }) {
   // Re-initialise the state with the current localStorage value
-  const storedSearches =
-    JSON.parse(localStorage.getItem("jargons.dev:recent_searches")) || {};
+  const storedSearches = getRecentSearches();
   $recentSearches.set({ ...storedSearches });
 
-  const key = normalizeAsUrl(word);
+  const searchEntries = Object.entries(storedSearches).filter(
+    ([, item]) => item?.url !== url,
+  );
 
-  const recentSearchesCopy = $recentSearches.get();
-
-  // Remove Search Entry If it already exists
-  if (recentSearchesCopy[key]) {
-    delete recentSearchesCopy[key];
-  }
-
-  const searchEntries = Object.entries(recentSearchesCopy);
-
-  // Remove one Search Entry when list reach a count of 5
-  if (searchEntries.length >= 5) {
-    searchEntries.pop();
-  }
-
-  const updatedEntries = [[key, { word, url }], ...searchEntries];
+  const updatedEntries = [[url, { title, url }], ...searchEntries].slice(0, 5);
 
   const updatedSearches = Object.fromEntries(updatedEntries);
   $recentSearches.set(updatedSearches);

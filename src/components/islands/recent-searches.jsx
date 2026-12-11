@@ -4,7 +4,7 @@
  */
 import { useEffect } from "react";
 import { useStore } from "@nanostores/react";
-import { $recentSearches } from "../../lib/stores/search.js";
+import { $recentSearches, getRecentSearches } from "../../lib/stores/search.js";
 
 /**
  * Recent Searches Component - An Island that displays a user's last 5 searches
@@ -16,9 +16,7 @@ export default function RecentSearches() {
   const recentSearches = useStore($recentSearches);
 
   useEffect(() => {
-    $recentSearches.set({
-      ...JSON.parse(localStorage.getItem("jargons.dev:recent_searches")),
-    });
+    $recentSearches.set(getRecentSearches());
   }, []);
 
   return Object.values(recentSearches).length ? (
@@ -29,7 +27,7 @@ export default function RecentSearches() {
           .slice(0, 5)
           .map((item, i) => (
             <li key={i}>
-              <a href={item.url}>{item.word}</a>
+              <a href={item.url}>{item.title}</a>
             </li>
           ))}
       </ol>

@@ -8,6 +8,8 @@ export const LEGACY_CONTRIBUTION_REPO = "jargonsdev/jargons.dev";
 export const LABELS = {
   NEW_WORD: "📖new-word",
   EDIT_WORD: "📖edit-word",
+  NEW_ARTICLE: "📃new-article",
+  EDIT_ARTICLE: "📃edit-article",
   VIA_EDITOR: "💻via-jargons-editor",
 };
 

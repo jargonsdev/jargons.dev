@@ -1,7 +1,9 @@
+import sharp from "sharp";
 import {
   buildImageUploadFileName,
   ImageUploadConfigurationError,
   ImageUploadProviderError,
+  ImageUploadValidationError,
   normalizeUploadedImage,
   validateImageUpload,
 } from "./image-upload-adapter.js";
@@ -77,14 +79,29 @@ export class ImageKitUploadAdapter {
     validateImageUpload(file);
     this.validateConfig();
 
-    const uploadFileName =
-      fileName || buildImageUploadFileName(file.name || "image");
+    const uploadFileName = `${(fileName || buildImageUploadFileName(file.name || "image")).replace(/\.[^./\\]+$/, "")}.webp`;
+    let optimized;
+    try {
+      optimized = await sharp(Buffer.from(await file.arrayBuffer()), {
+        animated: true,
+      })
+        .rotate()
+        .webp()
+        .toBuffer({ resolveWithObject: true });
+    } catch (error) {
+      throw new ImageUploadValidationError("Could not process the image.");
+    }
+
     const uploadFolder = (folder || this.folder || "images/uploads")
       .replace(/^\/+|\/+$/g, "")
       .replace(/[^a-zA-Z0-9/_-]/g, "-");
 
     const formData = new FormData();
-    formData.append("file", file, uploadFileName);
+    formData.append(
+      "file",
+      new File([optimized.data], uploadFileName, { type: "image/webp" }),
+      uploadFileName,
+    );
     formData.append("fileName", uploadFileName);
     formData.append("publicKey", this.publicKey);
     formData.append("folder", uploadFolder);
@@ -131,8 +148,8 @@ export class ImageKitUploadAdapter {
     }
 
     return normalizeUploadedImage(data, this.providerName, {
-      contentType: file.type,
-      size: file.size,
+      contentType: "image/webp",
+      size: optimized.info.size,
     });
   }
 }

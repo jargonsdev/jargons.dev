@@ -148,9 +148,12 @@ describe("ImageKit upload adapter", () => {
       urlEndpoint: "https://ik.imagekit.io/demo",
       folder: "images/uploads",
     });
-    const file = new File([new Uint8Array([1, 2, 3])], "image.webp", {
-      type: "image/webp",
-    });
+    const png = await sharp({
+      create: { width: 3, height: 2, channels: 3, background: "red" },
+    })
+      .png()
+      .toBuffer();
+    const file = new File([png], "image.png", { type: "image/png" });
 
     const uploaded = await adapter.upload({ file, altText: "Uploaded image" });
 
@@ -162,6 +165,13 @@ describe("ImageKit upload adapter", () => {
     expect(options.method).toBe("POST");
     expect(options.headers.Authorization).toMatch(/^Basic /);
     expect(options.body).toBeInstanceOf(FormData);
+    const uploadedFile = options.body.get("file");
+    expect(uploadedFile.type).toBe("image/webp");
+    expect(uploadedFile.name).toMatch(/\.webp$/);
+    expect(
+      (await sharp(Buffer.from(await uploadedFile.arrayBuffer())).metadata())
+        .format,
+    ).toBe("webp");
   });
 
   it("selects the registered ImgBB provider", () => {

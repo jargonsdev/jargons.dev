@@ -21,9 +21,10 @@ This script streamlines the process of creating a GitHub App required to run jar
    - Follow the link provided in the script output to install the GitHub App on your content fork. In production, the jargons.dev GitHub App must also be installed on `jargonsdev/content` with Issues write permission, and the repository must have the editor labels, so submitted pull requests can be labeled.
 
 6. **Configure Image Uploads:**
-   - Set `IMAGE_UPLOAD_PROVIDER` to `imagekit` or `imgbb`. ImageKit is the default.
+   - Set `IMAGE_UPLOAD_PROVIDER` to `imagekit`, `imgbb`, or `cloudflare-r2`. ImageKit is the default.
    - For ImageKit, set `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, and `IMAGEKIT_URL_ENDPOINT`. `IMAGEKIT_UPLOAD_FOLDER` is optional and defaults to `images/uploads`.
    - For ImgBB, set `IMGBB_API_KEY`. `IMGBB_EXPIRATION` is optional and, when set, must be a positive number of seconds.
+   - For Cloudflare R2, set `CLOUDFLARE_R2_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_R2_BUCKET_NAME`, and `CLOUDFLARE_R2_PUBLIC_URL`. The public URL must serve the bucket's uploaded objects; `CLOUDFLARE_R2_UPLOAD_FOLDER` is optional and defaults to `images/uploads`.
    - Image uploads are server-only editor functionality. Files must be JPEG, PNG, WebP, or GIF and no larger than 10 MB.
 
 This script simplifies the setup process for running <tt>jargons.dev</tt> locally and ensures that your GitHub App is configured correctly. If you encounter any issues during setup, please reach out or craeting an issue.

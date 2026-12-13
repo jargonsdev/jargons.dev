@@ -19,6 +19,12 @@ import {
   createImgBBAdapter,
   ImgBBUploadAdapter,
 } from "../../../src/lib/uploads/imgbb-adapter.js";
+import "../../../src/lib/uploads/cloudflare-r2-adapter.js";
+import {
+  CloudflareR2UploadAdapter,
+  createCloudflareR2Adapter,
+} from "../../../src/lib/uploads/cloudflare-r2-adapter.js";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -165,6 +171,113 @@ describe("ImageKit upload adapter", () => {
     });
 
     expect(adapter).toBeInstanceOf(ImgBBUploadAdapter);
+  });
+
+  it("selects the registered Cloudflare R2 provider", () => {
+    const adapter = createImageUploadAdapter({
+      IMAGE_UPLOAD_PROVIDER: "cloudflare-r2",
+      CLOUDFLARE_R2_ACCOUNT_ID: "account-id",
+      CLOUDFLARE_R2_ACCESS_KEY_ID: "access-key",
+      CLOUDFLARE_R2_SECRET_ACCESS_KEY: "secret-key",
+      CLOUDFLARE_R2_BUCKET_NAME: "images",
+      CLOUDFLARE_R2_PUBLIC_URL: "https://images.example.com",
+    });
+
+    expect(adapter).toBeInstanceOf(CloudflareR2UploadAdapter);
+  });
+
+  it("reports missing Cloudflare R2 configuration", () => {
+    const adapter = createCloudflareR2Adapter({
+      CLOUDFLARE_R2_ACCOUNT_ID: "",
+      CLOUDFLARE_R2_ACCESS_KEY_ID: "",
+      CLOUDFLARE_R2_SECRET_ACCESS_KEY: "",
+      CLOUDFLARE_R2_BUCKET_NAME: "",
+      CLOUDFLARE_R2_PUBLIC_URL: "",
+    });
+
+    expect(() => adapter.validateConfig()).toThrow(
+      ImageUploadConfigurationError,
+    );
+  });
+
+  it("uploads to R2 and returns a public image URL", async () => {
+    const client = { send: vi.fn().mockResolvedValue({}) };
+    const adapter = new CloudflareR2UploadAdapter({
+      accountId: "account-id",
+      accessKeyId: "access-key",
+      secretAccessKey: "secret-key",
+      bucketName: "images",
+      publicUrl: "https://images.example.com/",
+      folder: "uploads",
+      client,
+    });
+    const png = await sharp({
+      create: { width: 3, height: 2, channels: 3, background: "red" },
+    })
+      .png()
+      .toBuffer();
+    const file = new File([png], "my image.png", {
+      type: "image/png",
+    });
+
+    const uploaded = await adapter.upload({ file, altText: "A sample image" });
+
+    expect(uploaded).toMatchObject({
+      url: expect.stringMatching(
+        /^https:\/\/images\.example\.com\/uploads\/my-image-[^/]+\.webp$/,
+      ),
+      provider: "cloudflare-r2",
+      contentType: "image/webp",
+      width: 3,
+      height: 2,
+    });
+    expect(client.send).toHaveBeenCalledOnce();
+    const [command] = client.send.mock.calls[0];
+    expect(command).toBeInstanceOf(PutObjectCommand);
+    expect(command.input).toMatchObject({
+      Bucket: "images",
+      Key: expect.stringMatching(/^uploads\/my-image-[^/]+\.webp$/),
+      ContentType: "image/webp",
+      Metadata: { "alt-text": "A sample image" },
+    });
+    expect(command.input.ContentLength).toBe(command.input.Body.length);
+    expect(uploaded.size).toBe(command.input.Body.length);
+    expect((await sharp(command.input.Body).metadata()).format).toBe("webp");
+  });
+
+  it("preserves animation when converting a GIF for R2", async () => {
+    const pixels = Buffer.from([
+      255, 0, 0, 255, 0, 0, 255, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 255, 0, 0,
+      255, 0, 0, 255,
+    ]);
+    const gif = await sharp(pixels, {
+      raw: { width: 2, height: 4, channels: 3, pageHeight: 2 },
+    })
+      .gif({ delay: [100, 100], loop: 0 })
+      .toBuffer();
+    const client = { send: vi.fn().mockResolvedValue({}) };
+    const adapter = new CloudflareR2UploadAdapter({
+      accountId: "account-id",
+      accessKeyId: "access-key",
+      secretAccessKey: "secret-key",
+      bucketName: "images",
+      publicUrl: "https://images.example.com",
+      client,
+    });
+
+    const uploaded = await adapter.upload({
+      file: new File([gif], "animation.gif", { type: "image/gif" }),
+    });
+
+    const command = client.send.mock.calls[0][0];
+    const metadata = await sharp(command.input.Body, {
+      animated: true,
+    }).metadata();
+    expect(uploaded.url).toMatch(/\.webp$/);
+    expect(command.input.ContentType).toBe("image/webp");
+    expect(metadata.format).toBe("webp");
+    expect(metadata.pages).toBe(2);
+    expect(uploaded.height).toBe(2);
   });
 
   it("reports missing ImgBB configuration", () => {

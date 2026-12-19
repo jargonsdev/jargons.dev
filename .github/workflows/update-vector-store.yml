@@ -39,16 +39,26 @@ jobs:
         if: github.event_name == 'deployment_status'
         id: revision
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          CONTENT_REVISION_URL: ${{ vars.CONTENT_REVISION_URL }}
         with:
           script: |
             const status = context.payload.deployment_status;
-            const urls = [status.environment_url, status.target_url].filter(Boolean);
+            const configuredUrl = process.env.CONTENT_REVISION_URL?.trim();
+            if (!configuredUrl) {
+              throw new Error('CONTENT_REVISION_URL repository variable is missing');
+            }
+
+            const deploymentUrls = [status.environment_url, status.target_url]
+              .filter(Boolean)
+              .map((baseUrl) => new URL('/content-revision.json', baseUrl).href);
+            const manifestUrls = [configuredUrl, ...deploymentUrls]
+              .filter((url, index, urls) => urls.indexOf(url) === index);
             let manifest;
             let lastError;
 
-            for (const baseUrl of urls) {
+            for (const manifestUrl of manifestUrls) {
               try {
-                const manifestUrl = new URL('/content-revision.json', baseUrl);
                 const response = await fetch(manifestUrl);
                 if (!response.ok) {
                   throw new Error(`Manifest request failed: ${response.status} ${response.statusText}`);

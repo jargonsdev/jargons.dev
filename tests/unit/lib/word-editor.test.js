@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
-  writeNewWord,
-  updateExistingWord,
   getExistingWord,
+  submitWord,
+  updateExistingWord,
+  writeNewWord,
 } from "../../../src/lib/word-editor.js";
+import { LABELS } from "../../../constants.js";
 import {
   sampleWords,
   sampleRepoDetails,
@@ -37,7 +39,7 @@ describe("word-editor.js", () => {
       expect(userOctokit.request).toHaveBeenCalledWith(
         "PUT /repos/{owner}/{repo}/contents/{path}",
         expect.objectContaining({
-          path: "src/content/dictionary/api.mdx",
+          path: "dictionary/api.mdx",
         }),
       );
     });
@@ -54,7 +56,7 @@ describe("word-editor.js", () => {
       expect(userOctokit.request).toHaveBeenCalledWith(
         "PUT /repos/{owner}/{repo}/contents/{path}",
         expect.objectContaining({
-          path: "src/content/dictionary/c++.mdx",
+          path: "dictionary/c++.mdx",
         }),
       );
     });
@@ -178,7 +180,7 @@ describe("word-editor.js", () => {
 
   describe("updateExistingWord", () => {
     const existingWordData = {
-      path: "src/content/dictionary/api.mdx",
+      path: "dictionary/api.mdx",
       sha: "existing-sha-123",
       title: "API",
       content: "Updated content for API",
@@ -217,7 +219,7 @@ describe("word-editor.js", () => {
       expect(userOctokit.request).toHaveBeenCalledWith(
         "PUT /repos/{owner}/{repo}/contents/{path}",
         expect.objectContaining({
-          path: "src/content/dictionary/api.mdx",
+          path: "dictionary/api.mdx",
         }),
       );
     });
@@ -319,14 +321,14 @@ describe("word-editor.js", () => {
         data: {
           content: sampleBase64Content,
           sha: "file-sha-123",
-          path: "src/content/dictionary/api.mdx",
+          path: "dictionary/api.mdx",
           name: "api.mdx",
         },
       };
 
       userOctokit.request.mockResolvedValueOnce(mockResponse);
 
-      const result = await getExistingWord(userOctokit, repoDetails, "API");
+      const result = await getExistingWord(userOctokit, repoDetails, "api");
 
       expect(userOctokit.request).toHaveBeenCalledWith(
         "GET /repos/{owner}/{repo}/contents/{path}",
@@ -334,7 +336,7 @@ describe("word-editor.js", () => {
           owner: "testuser",
           repo: "jargons.dev",
           ref: "refs/heads/main",
-          path: "src/content/dictionary/api.mdx",
+          path: "dictionary/api.mdx",
         }),
       );
     });
@@ -344,16 +346,16 @@ describe("word-editor.js", () => {
         data: {
           content: sampleBase64Content,
           sha: "file-sha-123",
-          path: "src/content/dictionary/api.mdx",
+          path: "dictionary/api.mdx",
           name: "api.mdx",
         },
       };
 
       userOctokit.request.mockResolvedValueOnce(mockResponse);
 
-      const result = await getExistingWord(userOctokit, repoDetails, "API");
+      const result = await getExistingWord(userOctokit, repoDetails, "api");
 
-      expect(result.title).toBe("API");
+      expect(result.slug).toBe("api");
       expect(result.content).toBe(sampleBase64Content);
       expect(result.content_decoded).toContain(
         "Application Programming Interface",
@@ -366,19 +368,19 @@ describe("word-editor.js", () => {
         data: {
           content: sampleBase64Content,
           sha: "file-sha-123",
-          path: "src/content/dictionary/c++.mdx",
+          path: "dictionary/c++.mdx",
           name: "c++.mdx",
         },
       };
 
       userOctokit.request.mockResolvedValueOnce(mockResponse);
 
-      await getExistingWord(userOctokit, repoDetails, "C++");
+      await getExistingWord(userOctokit, repoDetails, "c");
 
       expect(userOctokit.request).toHaveBeenCalledWith(
         "GET /repos/{owner}/{repo}/contents/{path}",
         expect.objectContaining({
-          path: "src/content/dictionary/c++.mdx",
+          path: "dictionary/c.mdx",
         }),
       );
     });
@@ -389,8 +391,8 @@ describe("word-editor.js", () => {
       userOctokit.request.mockRejectedValueOnce(apiError);
 
       await expect(
-        getExistingWord(userOctokit, repoDetails, "API"),
-      ).rejects.toThrow('Error getting "API" from dictionary');
+        getExistingWord(userOctokit, repoDetails, "api"),
+      ).rejects.toThrow('Error getting "api" from dictionary');
     });
 
     it("should include all response data", async () => {
@@ -398,19 +400,19 @@ describe("word-editor.js", () => {
         data: {
           content: sampleBase64Content,
           sha: "file-sha-123",
-          path: "src/content/dictionary/api.mdx",
+          path: "dictionary/api.mdx",
           name: "api.mdx",
           size: 1234,
-          url: "https://api.github.com/repos/testuser/jargons.dev/contents/src/content/dictionary/api.mdx",
+          url: "https://api.github.com/repos/testuser/jargons.dev/contents/dictionary/api.mdx",
         },
       };
 
       userOctokit.request.mockResolvedValueOnce(mockResponse);
 
-      const result = await getExistingWord(userOctokit, repoDetails, "API");
+      const result = await getExistingWord(userOctokit, repoDetails, "api");
 
       expect(result.sha).toBe("file-sha-123");
-      expect(result.path).toBe("src/content/dictionary/api.mdx");
+      expect(result.path).toBe("dictionary/api.mdx");
       expect(result.name).toBe("api.mdx");
       expect(result.size).toBe(1234);
       expect(result.url).toContain("api.github.com");
@@ -435,6 +437,8 @@ describe("word-editor.js", () => {
 
       // Should contain the title and content in the template format
       expect(decodedContent).toContain("API");
+      expect(decodedContent).toContain('title: "API"');
+      expect(decodedContent).not.toContain("layout:");
       expect(decodedContent).toContain("Application Programming Interface");
     });
 
@@ -469,7 +473,7 @@ describe("word-editor.js", () => {
 
     it("should handle permission errors in updateExistingWord", async () => {
       const existingWordData = {
-        path: "src/content/dictionary/api.mdx",
+        path: "dictionary/api.mdx",
         sha: "existing-sha-123",
         title: "API",
         content: "Updated content",
@@ -497,6 +501,217 @@ describe("word-editor.js", () => {
       await expect(
         getExistingWord(userOctokit, repoDetails, "NonExistentWord"),
       ).rejects.toThrow('Error getting "NonExistentWord" from dictionary');
+    });
+  });
+
+  describe("submitWord", () => {
+    let jargonsdevOctokit;
+    let submitUserOctokit;
+    let projectRepoDetails;
+
+    beforeEach(() => {
+      jargonsdevOctokit = createMockOctokit();
+      submitUserOctokit = createMockOctokit();
+      projectRepoDetails = { ...sampleRepoDetails.project };
+    });
+
+    async function mockSuccessfulSubmission() {
+      submitUserOctokit.request.mockResolvedValueOnce({
+        data: { id: 123, number: 456, title: "Add new word: API" },
+      });
+      jargonsdevOctokit.request.mockResolvedValueOnce({ data: [] });
+    }
+
+    it("should generate the new-word PR title", async () => {
+      await mockSuccessfulSubmission();
+
+      await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "new",
+        projectRepoDetails,
+        forkedRepoDetails,
+        sampleWords.api,
+      );
+
+      expect(submitUserOctokit.request).toHaveBeenCalledWith(
+        "POST /repos/{owner}/{repo}/pulls",
+        expect.objectContaining({ title: "Dictionary (New Word): API" }),
+      );
+    });
+
+    it("should generate the edit-word PR title", async () => {
+      await mockSuccessfulSubmission();
+
+      await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "edit",
+        projectRepoDetails,
+        forkedRepoDetails,
+        sampleWords.api,
+      );
+
+      expect(submitUserOctokit.request).toHaveBeenCalledWith(
+        "POST /repos/{owner}/{repo}/pulls",
+        expect.objectContaining({ title: "Dictionary (Edit Word): API" }),
+      );
+    });
+
+    it("should render word content in the PR body", async () => {
+      await mockSuccessfulSubmission();
+
+      await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "new",
+        projectRepoDetails,
+        forkedRepoDetails,
+        sampleWords.api,
+      );
+
+      const callArgs = submitUserOctokit.request.mock.calls[0][1];
+      expect(callArgs.body).toContain("API");
+      expect(callArgs.body).toContain("Application Programming Interface");
+    });
+
+    it("should assign new-word and editor labels", async () => {
+      await mockSuccessfulSubmission();
+
+      await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "new",
+        projectRepoDetails,
+        forkedRepoDetails,
+        sampleWords.api,
+      );
+
+      expect(jargonsdevOctokit.request).toHaveBeenCalledWith(
+        "POST /repos/{owner}/{repo}/issues/{issue_number}/labels",
+        expect.objectContaining({
+          labels: [LABELS.NEW_WORD, LABELS.VIA_EDITOR],
+        }),
+      );
+    });
+
+    it("should assign edit-word and editor labels", async () => {
+      await mockSuccessfulSubmission();
+
+      await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "edit",
+        projectRepoDetails,
+        forkedRepoDetails,
+        sampleWords.api,
+      );
+
+      expect(jargonsdevOctokit.request).toHaveBeenCalledWith(
+        "POST /repos/{owner}/{repo}/issues/{issue_number}/labels",
+        expect.objectContaining({
+          labels: [LABELS.EDIT_WORD, LABELS.VIA_EDITOR],
+        }),
+      );
+    });
+
+    it("should parse repository and branch details", async () => {
+      await mockSuccessfulSubmission();
+
+      await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "new",
+        projectRepoDetails,
+        forkedRepoDetails,
+        sampleWords.api,
+      );
+
+      expect(submitUserOctokit.request).toHaveBeenCalledWith(
+        "POST /repos/{owner}/{repo}/pulls",
+        expect.objectContaining({
+          owner: "jargonsdev",
+          repo: "jargons.dev",
+          base: "main",
+          head: "testuser:add-word-api",
+          maintainers_can_modify: true,
+        }),
+      );
+    });
+
+    it("should preserve complex branch references", async () => {
+      await mockSuccessfulSubmission();
+      const complexForkedRepoDetails = {
+        ...forkedRepoDetails,
+        repoChangeBranchRef: "refs/heads/feature/add-word-api",
+      };
+
+      await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "new",
+        projectRepoDetails,
+        complexForkedRepoDetails,
+        sampleWords.api,
+      );
+
+      expect(submitUserOctokit.request).toHaveBeenCalledWith(
+        "POST /repos/{owner}/{repo}/pulls",
+        expect.objectContaining({ head: "testuser:feature/add-word-api" }),
+      );
+    });
+
+    it("should propagate PR creation errors", async () => {
+      submitUserOctokit.request.mockRejectedValueOnce(new Error("API Error"));
+
+      await expect(
+        submitWord(
+          jargonsdevOctokit,
+          submitUserOctokit,
+          "new",
+          projectRepoDetails,
+          forkedRepoDetails,
+          sampleWords.api,
+        ),
+      ).rejects.toThrow('Error occurred while submitting word "API"');
+      expect(jargonsdevOctokit.request).not.toHaveBeenCalled();
+    });
+
+    it("should propagate label assignment errors", async () => {
+      submitUserOctokit.request.mockResolvedValueOnce({
+        data: { id: 123, number: 456 },
+      });
+      jargonsdevOctokit.request.mockRejectedValueOnce(new Error("Label Error"));
+
+      await expect(
+        submitWord(
+          jargonsdevOctokit,
+          submitUserOctokit,
+          "new",
+          projectRepoDetails,
+          forkedRepoDetails,
+          sampleWords.api,
+        ),
+      ).rejects.toThrow('Error occurred while submitting word "API"');
+    });
+
+    it("should return PR data on successful submission", async () => {
+      await mockSuccessfulSubmission();
+
+      const result = await submitWord(
+        jargonsdevOctokit,
+        submitUserOctokit,
+        "new",
+        projectRepoDetails,
+        forkedRepoDetails,
+        sampleWords.api,
+      );
+
+      expect(result).toEqual({
+        id: 123,
+        number: 456,
+        title: "Add new word: API",
+      });
     });
   });
 });

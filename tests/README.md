@@ -18,7 +18,7 @@ Comprehensive testing strategy for jargons.dev ensuring code quality and reliabi
 - **98.5%** coverage on constants validation (`constants.js`)
 - **95.34%** coverage on crypto functions (`src/lib/utils/crypto.js`)
 - **100%** coverage on utility functions (`src/lib/utils/index.js`)
-- **Complete coverage** on business logic functions (`submit-word.js`, `word-editor.js`, `branch.js`, `fork.js`)
+- **Complete coverage** on business logic functions (`word-editor.js`, `article-editor.js`, `branch.js`, `fork.js`)
 
 ## Available Commands
 
@@ -64,7 +64,7 @@ tests/
 
 ### ✅ Phase 2: Business Logic Tests (Complete)
 
-- **Word management functions** (`submit-word.js`, `word-editor.js`)
+- **Word management functions** (`word-editor.js`)
 - **Git operations** (`branch.js`, `fork.js`)
 - **GitHub API interactions** and error handling
 - **MSW (Mock Service Worker)** integration for realistic API testing
@@ -95,7 +95,7 @@ tests/
 
 - **20 test cases** ensuring proper structure and values
 - **98.5% coverage** with configuration validation
-- Tests: PROJECT_REPO_DETAILS validation, LABELS consistency, SEO compliance
+- Tests: CONTENT_REPO_DETAILS validation, LABELS consistency, SEO compliance
 
 ### Phase 2 Implementation
 

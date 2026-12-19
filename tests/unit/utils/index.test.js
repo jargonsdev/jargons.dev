@@ -10,6 +10,17 @@ import {
   buildStatsUrl,
   buildWordPathname,
   buildWordSlug,
+  getExcerpt,
+  getKeywords,
+  toggleEditorListPrefix,
+  continueEditorListOnEnter,
+  toggleEditorWrap,
+  toggleEditorCodeBlock,
+  applyEditorAction,
+  insertEditorLink,
+  toggleEditorBlockPrefix,
+  formatArticleDate,
+  sortArticlesByDate,
 } from "../../../src/lib/utils/index.js";
 
 describe("resolveCookieExpiryDate", () => {
@@ -130,11 +141,18 @@ describe("isObjectEmpty", () => {
 
 describe("resolveEditorActionFromPathname", () => {
   it('should extract "new" action from pathname', () => {
+    expect(resolveEditorActionFromPathname("/editor/word/new")).toBe("new");
+    expect(resolveEditorActionFromPathname("/editor/word/new/index")).toBe(
+      "new",
+    );
     expect(resolveEditorActionFromPathname("/editor/new")).toBe("new");
     expect(resolveEditorActionFromPathname("/editor/new/index")).toBe("new");
   });
 
   it('should extract "edit" action from pathname', () => {
+    expect(resolveEditorActionFromPathname("/editor/word/edit/example")).toBe(
+      "edit",
+    );
     expect(resolveEditorActionFromPathname("/editor/edit")).toBe("edit");
     expect(resolveEditorActionFromPathname("/editor/edit/word")).toBe("edit");
   });
@@ -169,6 +187,255 @@ describe("capitalizeText", () => {
 
   it("should handle multiple spaces", () => {
     expect(capitalizeText("hello  world")).toBe("Hello  World");
+  });
+});
+
+describe("toggleEditorListPrefix", () => {
+  it("adds and toggles off an unordered prefix at the cursor line", () => {
+    const added = toggleEditorListPrefix("item", 0, 0, "- ");
+    expect(added).toEqual({ value: "- item", start: 2, end: 2 });
+
+    expect(
+      toggleEditorListPrefix(added.value, added.start, added.end, "- "),
+    ).toEqual({
+      value: "item",
+      start: 0,
+      end: 0,
+    });
+  });
+
+  it("switches an existing unordered prefix to an ordered prefix", () => {
+    const switched = toggleEditorListPrefix("- item", 2, 6, "1. ");
+    expect(switched).toEqual({
+      value: "1. item",
+      start: 3,
+      end: 7,
+    });
+
+    expect(
+      toggleEditorListPrefix(
+        switched.value,
+        switched.start,
+        switched.end,
+        "1. ",
+      ),
+    ).toEqual({
+      value: "item",
+      start: 0,
+      end: 4,
+    });
+  });
+
+  it("toggles selected lines individually and preserves their selection", () => {
+    const value = "- first\n1. second\nthird";
+
+    expect(toggleEditorListPrefix(value, 0, value.length, "- ")).toEqual({
+      value: "first\n- second\n- third",
+      start: 0,
+      end: 22,
+    });
+  });
+
+  it("numbers multiple selected lines incrementally", () => {
+    const value = "first\nsecond\nthird";
+
+    expect(toggleEditorListPrefix(value, 0, value.length, "1. ")).toEqual({
+      value: "1. first\n2. second\n3. third",
+      start: 3,
+      end: 27,
+    });
+  });
+});
+
+describe("article Markdown actions", () => {
+  it("cycles heading levels while preserving selected lines", () => {
+    expect(toggleEditorBlockPrefix("first\nsecond", 0, 12, "## ")).toEqual({
+      value: "## first\n## second",
+      start: 3,
+      end: 18,
+    });
+    expect(toggleEditorBlockPrefix("## first", 3, 8, "## ")).toEqual({
+      value: "### first",
+      start: 4,
+      end: 9,
+    });
+    expect(toggleEditorBlockPrefix("### first", 4, 9, "## ")).toEqual({
+      value: "#### first",
+      start: 5,
+      end: 10,
+    });
+    expect(toggleEditorBlockPrefix("#### first", 5, 10, "## ")).toEqual({
+      value: "first",
+      start: 0,
+      end: 5,
+    });
+    expect(toggleEditorBlockPrefix("first", 0, 5, "## ")).toEqual({
+      value: "## first",
+      start: 3,
+      end: 8,
+    });
+  });
+
+  it("toggles blockquotes over the selected lines", () => {
+    expect(toggleEditorBlockPrefix("first\nsecond", 0, 12, "> ")).toEqual({
+      value: "> first\n> second",
+      start: 2,
+      end: 16,
+    });
+    expect(toggleEditorBlockPrefix("> first", 2, 7, "> ")).toEqual({
+      value: "first",
+      start: 0,
+      end: 5,
+    });
+  });
+
+  it("inserts links around selected text and rejects unsafe protocols", () => {
+    expect(
+      insertEditorLink("read this", 0, 4, "https://example.com/a(b)"),
+    ).toEqual({
+      value: "[read](https://example.com/a%28b%29) this",
+      start: 1,
+      end: 5,
+    });
+    expect(insertEditorLink("text", 0, 4, "javascript:alert(1)")).toBeNull();
+  });
+
+  it("dispatches article toolbar actions through the shared formatter", () => {
+    expect(applyEditorAction("heading", "Title", 0, 5)).toEqual({
+      value: "## Title",
+      start: 3,
+      end: 8,
+    });
+    expect(applyEditorAction("link", "text", 0, 4)).toBeNull();
+  });
+});
+
+describe("continueEditorListOnEnter", () => {
+  it("continues a bullet list at the cursor", () => {
+    expect(continueEditorListOnEnter("- first", 7, 7)).toEqual({
+      value: "- first\n- ",
+      start: 10,
+      end: 10,
+    });
+  });
+
+  it("increments an ordered list marker", () => {
+    expect(continueEditorListOnEnter("3. first", 8, 8)).toEqual({
+      value: "3. first\n4. ",
+      start: 12,
+      end: 12,
+    });
+  });
+
+  it("removes an empty item's prefix without changing the prior item", () => {
+    expect(continueEditorListOnEnter("- first\n- ", 10, 10)).toEqual({
+      value: "- first\n",
+      start: 8,
+      end: 8,
+    });
+  });
+
+  it("splits the current item at the caret", () => {
+    expect(continueEditorListOnEnter("- first last", 7, 7)).toEqual({
+      value: "- first\n-  last",
+      start: 10,
+      end: 10,
+    });
+  });
+
+  it("leaves Enter unchanged outside a list item or with a selection", () => {
+    expect(continueEditorListOnEnter("plain text", 4, 4)).toBeNull();
+    expect(continueEditorListOnEnter("- first", 2, 4)).toBeNull();
+  });
+});
+
+describe("Markdown wrapper toggles", () => {
+  it("removes a bold wrapper around selected text", () => {
+    expect(toggleEditorWrap("**bold text**", 2, 11, "**")).toEqual({
+      value: "bold text",
+      start: 0,
+      end: 9,
+    });
+  });
+
+  it("removes a wrapper when only part of its text is selected", () => {
+    expect(toggleEditorWrap("**bold text**", 7, 11, "**")).toEqual({
+      value: "bold text",
+      start: 5,
+      end: 9,
+    });
+  });
+
+  it("removes empty bold delimiters around a cursor", () => {
+    expect(toggleEditorWrap("****", 2, 2, "**")).toEqual({
+      value: "",
+      start: 0,
+      end: 0,
+    });
+  });
+
+  it("removes a wrapper when the selection includes its delimiters", () => {
+    expect(toggleEditorWrap("**bold**", 0, 8, "**")).toEqual({
+      value: "bold",
+      start: 0,
+      end: 4,
+    });
+  });
+
+  it("removes empty italic delimiters around the cursor", () => {
+    expect(toggleEditorWrap("__", 1, 1, "_")).toEqual({
+      value: "",
+      start: 0,
+      end: 0,
+    });
+  });
+
+  it("removes inline-code delimiters around selected text", () => {
+    expect(toggleEditorWrap("`code`", 1, 5, "`")).toEqual({
+      value: "code",
+      start: 0,
+      end: 4,
+    });
+  });
+
+  it("switches inline code to a fenced code block", () => {
+    expect(toggleEditorCodeBlock("`console.log()`", 1, 14)).toEqual({
+      value: "```\nconsole.log()\n```",
+      start: 4,
+      end: 17,
+    });
+  });
+
+  it("preserves a partial selection when switching inline code to a block", () => {
+    expect(toggleEditorCodeBlock("call `console.log()` now", 15, 18)).toEqual({
+      value: "call \n```\nconsole.log()\n```\n now",
+      start: 19,
+      end: 22,
+    });
+  });
+
+  it("switches a fenced code block to inline code", () => {
+    expect(toggleEditorWrap("```\nconsole.log()\n```", 4, 17, "`")).toEqual({
+      value: "`console.log()`",
+      start: 1,
+      end: 14,
+    });
+  });
+
+  it("removes a fenced code block around selected code", () => {
+    expect(toggleEditorCodeBlock("```\nconsole.log()\n```", 4, 17)).toEqual({
+      value: "console.log()",
+      start: 0,
+      end: 13,
+    });
+  });
+
+  it("removes an empty code block around the cursor", () => {
+    expect(toggleEditorCodeBlock("```\n\n```", 4, 4)).toEqual({
+      value: "",
+      start: 0,
+      end: 0,
+    });
   });
 });
 
@@ -244,5 +511,80 @@ describe("buildWordSlug", () => {
 
   it("should handle empty string", () => {
     expect(buildWordSlug("")).toBe("");
+  });
+});
+
+describe("getExcerpt", () => {
+  it("extracts and simplifies the first non-code paragraph", () => {
+    expect(
+      getExcerpt(
+        "```js\nignored()\n```\n\n**QUIC** uses [`UDP`](https://example.com) and `TLS`.\n\nA second paragraph.",
+      ),
+    ).toBe("QUIC uses UDP and TLS.");
+  });
+
+  it("truncates excerpts to 320 characters", () => {
+    expect(getExcerpt("a".repeat(321))).toBe(`${"a".repeat(317)}...`);
+  });
+
+  it("returns an empty string when no paragraph is available", () => {
+    expect(getExcerpt()).toBe("");
+  });
+});
+
+describe("getKeywords", () => {
+  it("extracts unique terms from the title and first definition paragraph", () => {
+    expect(
+      getKeywords("QUIC", "QUIC is a fast protocol using UDP and TCP."),
+    ).toEqual(["quic", "fast", "protocol", "udp", "tcp"]);
+  });
+
+  it("keeps a title keyword when the definition is empty", () => {
+    expect(getKeywords("C", "")).toEqual(["c"]);
+  });
+
+  it("limits the list to twelve keywords", () => {
+    const body = Array.from({ length: 20 }, (_, index) => `term${index}`).join(
+      " ",
+    );
+
+    expect(getKeywords("Example", body)).toHaveLength(12);
+  });
+});
+
+describe("sortArticlesByDate", () => {
+  it("returns articles newest first without mutating the input", () => {
+    const older = {
+      id: "older",
+      data: { title: "Older", publishedAt: new Date("2025-01-01") },
+    };
+    const newer = {
+      id: "newer",
+      data: { title: "Newer", publishedAt: new Date("2026-01-01") },
+    };
+    const articles = [older, newer];
+
+    expect(sortArticlesByDate(articles)).toEqual([newer, older]);
+    expect(articles).toEqual([older, newer]);
+  });
+
+  it("sorts equal dates by title", () => {
+    const articles = [
+      { data: { title: "Tuple", publishedAt: new Date("2026-01-01") } },
+      { data: { title: "Singleton", publishedAt: new Date("2026-01-01") } },
+    ];
+
+    expect(sortArticlesByDate(articles).map(({ data }) => data.title)).toEqual([
+      "Singleton",
+      "Tuple",
+    ]);
+  });
+});
+
+describe("formatArticleDate", () => {
+  it("formats dates consistently in UTC", () => {
+    expect(formatArticleDate(new Date("2026-11-24T00:00:00.000Z"))).toBe(
+      "November 24, 2026",
+    );
   });
 });

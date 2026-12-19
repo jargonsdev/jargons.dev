@@ -1,10 +1,35 @@
 import app from "../octokit/app.js";
 import { decrypt, encrypt } from "../utils/crypto.js";
-import { GET as getAuthorization } from "../../pages/api/github/oauth/authorize.js";
 import {
   isObjectEmpty as isStateEmpty,
   resolveCookieExpiryDate,
 } from "../utils/index.js";
+
+/**
+ * Exchange an OAuth authorization code and persist the access token.
+ * @param {string} code
+ * @param {import("astro").APIContext["cookies"] | import("astro").AstroGlobal["cookies"]} cookies
+ * @returns {Promise<string | null>}
+ */
+export async function exchangeAuthorizationCode(code, cookies) {
+  try {
+    const auth = await app.oauth.exchangeWebFlowCode(code);
+    const accessToken = auth.get("access_token");
+
+    if (!accessToken) return null;
+
+    cookies.set("jargonsdevToken", accessToken, {
+      expires: resolveCookieExpiryDate(Number(auth.get("expires_in") || 28800)),
+      path: "/",
+      encode: (value) => encrypt(value),
+    });
+
+    return accessToken;
+  } catch (error) {
+    console.error("GitHub OAuth code exchange failed:", error);
+    return null;
+  }
+}
 
 /**
  * Authentication action with GitHub OAuth
@@ -16,7 +41,7 @@ export default async function doAuth(astroGlobal) {
     cookies,
   } = astroGlobal;
   const code = searchParams.get("code");
-  const accessToken = cookies.get("jargonsdevToken", {
+  const storedAccessToken = cookies.get("jargonsdevToken", {
     decode: (value) => decrypt(value),
   });
 
@@ -47,20 +72,13 @@ export default async function doAuth(astroGlobal) {
   }
 
   try {
-    if (code) {
-      const response = await getAuthorization(astroGlobal);
-      const auth = await response.json();
+    const accessToken = code
+      ? await exchangeAuthorizationCode(code, cookies)
+      : storedAccessToken?.value;
 
-      if (auth.accessToken) {
-        cookies.set("jargonsdevToken", auth.accessToken, {
-          expires: resolveCookieExpiryDate(28800),
-          path: "/",
-          encode: (value) => encrypt(value),
-        });
-      }
-    }
+    if (!accessToken) throw new Error("No GitHub access token available");
 
-    const userOctokit = app.getUserOctokit({ token: accessToken.value });
+    const userOctokit = app.getUserOctokit({ token: accessToken });
     const { data } = await userOctokit.request("GET /user");
 
     return {

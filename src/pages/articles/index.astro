@@ -1,13 +1,17 @@
 ---
 import { getCollection } from "astro:content";
 import BaseLayout from "../../layouts/base.astro";
+import doAuth from "../../lib/actions/do-auth.js";
 import Navbar from "../../components/navbar.astro";
+import Profile from "../../components/islands/profile.jsx";
 import Search from "../../components/islands/search.jsx";
 import ArticleIcon from "../../components/articles-icon.astro";
 import {
   formatArticleDate,
   sortArticlesByDate,
 } from "../../lib/utils/index.js";
+
+const { isAuthed, authedData: userData, getAuthUrl } = await doAuth(Astro);
 
 const dictionary = await getCollection("dictionary");
 const articles = sortArticlesByDate(await getCollection("articles"));
@@ -49,7 +53,19 @@ const ogImageUrl = new URL(`/og-articles.png`, siteOrigin).href;
           Articles
         </span>
       </div>
-      <Search triggerSize="sm" content={{ dictionary, articles }} client:load />
+      <div class="flex items-center gap-2">
+        <Search
+          triggerSize="sm"
+          content={{ dictionary, articles }}
+          client:load
+        />
+        <Profile
+          client:load
+          isAuthed={isAuthed}
+          userData={userData}
+          authUrl={getAuthUrl({ path: "/articles" })}
+        />
+      </div>
     </div>
   </Navbar>
 

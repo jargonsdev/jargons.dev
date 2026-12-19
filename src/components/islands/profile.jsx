@@ -7,7 +7,7 @@ import { useState } from "react";
 
 /**
  * Profile Menu Island
- * @param {{ isAuthed: boolean, userData: {}, authUrl: string }} props
+ * @param {{ isAuthed: boolean, userData: Record<string, any> | null, authUrl: string }} props
  */
 export default function Profile({ isAuthed, userData, authUrl }) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -49,7 +49,7 @@ export default function Profile({ isAuthed, userData, authUrl }) {
     <div className="relative">
       {/* Profile */}
       <button
-        className={`${isDropdownOpen && "ring-2 ring-gray-200"} relative border p-0.5 border-gray-200 shadow flex items-center justify-center hover:bg-gray-100 overflow-hidden rounded-r-xl rounded-l-3xl transition-colors duration-700 cursor-pointer focus-visible:outline-none`}
+        className={`${isDropdownOpen && "ring-2 ring-gray-200"} relative border p-0.5 border-gray-200 flex items-center justify-center hover:bg-gray-100 overflow-hidden rounded-full transition-colors duration-700 cursor-pointer focus-visible:outline-none`}
         onClick={() => setIsDropdownOpen((prev) => !prev)}
       >
         {/* User Avatar */}
@@ -59,42 +59,6 @@ export default function Profile({ isAuthed, userData, authUrl }) {
           src={userData.avatar_url}
           alt={userData.login}
         />
-
-        {/* Display Close Visual Cue */}
-        <div className="w-8 md:w-10 flex items-center justify-center backdrop-blur-sm rounded-full">
-          {isDropdownOpen ? (
-            <svg
-              aria-hidden="true"
-              xmlns="http://www.w3.org/2000/svg"
-              className="size-6"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M6 18 17.94 6M18 18 6.06 6"
-              />
-            </svg>
-          ) : (
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth="2"
-              stroke="currentColor"
-              className="size-6"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M3.75 9h16.5m-16.5 6.75h16.5"
-              />
-            </svg>
-          )}
-        </div>
       </button>
 
       {/* Dropdown */}

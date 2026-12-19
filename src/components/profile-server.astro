@@ -1,0 +1,14 @@
+---
+import Profile from "./islands/profile.jsx";
+import doAuth from "../lib/actions/do-auth.js";
+
+const { path = "/" } = Astro.props;
+const { isAuthed, authedData: userData, getAuthUrl } = await doAuth(Astro);
+---
+
+<Profile
+  client:load
+  isAuthed={isAuthed}
+  userData={userData}
+  authUrl={getAuthUrl({ path })}
+/>

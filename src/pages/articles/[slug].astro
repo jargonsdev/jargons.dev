@@ -3,6 +3,7 @@ import { getCollection, render } from "astro:content";
 import BaseLayout from "../../layouts/base.astro";
 import Navbar from "../../components/navbar.astro";
 import Search from "../../components/islands/search.jsx";
+import ProfileServer from "../../components/profile-server.astro";
 import DictionaryIcon from "../../components/dictionary-icon.astro";
 import { buildWordSlug, formatArticleDate } from "../../lib/utils/index.js";
 
@@ -42,8 +43,15 @@ const authorUrl =
   class="min-h-screen"
 >
   <Navbar returnNav={{ label: "Back to Articles", location: "/articles" }}>
-    <div class="ml-auto">
+    <div class="ml-auto flex items-center gap-2">
       <Search triggerSize="sm" content={{ dictionary, articles }} client:load />
+      <ProfileServer server:defer path={Astro.url.pathname}>
+        <span
+          slot="fallback"
+          class="block size-8 md:size-11 rounded-full bg-gray-100 animate-pulse"
+        >
+        </span>
+      </ProfileServer>
     </div>
   </Navbar>
 

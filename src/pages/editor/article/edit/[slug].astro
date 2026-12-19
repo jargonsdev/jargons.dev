@@ -1,0 +1,131 @@
+---
+import matter from "gray-matter";
+import BaseLayout from "../../../../layouts/base.astro";
+import Navbar from "../../../../components/navbar.astro";
+import ArticleEditor, {
+  EditorActions as ArticleEditorActions,
+  TogglePreview,
+} from "../../../../components/islands/article-editor.jsx";
+import doAuth from "../../../../lib/actions/do-auth.js";
+import app from "../../../../lib/octokit/app.js";
+import { decrypt } from "../../../../lib/utils/crypto.js";
+import {
+  buildWordSlug,
+  getArticleFilePath,
+  getRepoParts,
+} from "../../../../lib/utils/index.js";
+import { getCollection } from "astro:content";
+import { CONTENT_REPO_DETAILS } from "../../../../../constants.js";
+
+const { pathname } = Astro.url;
+const { isAuthed, authedData: userData } = await doAuth(Astro);
+if (!isAuthed || !userData)
+  return Astro.redirect(`/login?return_to=${encodeURIComponent(pathname)}`);
+
+const slug = Astro.params.slug;
+if (!slug) return new Response("Not found", { status: 404 });
+
+let path;
+try {
+  path = getArticleFilePath(slug);
+} catch {
+  return new Response("Not found", { status: 404 });
+}
+
+const accessToken = Astro.cookies.get("jargonsdevToken", {
+  decode: (value) => decrypt(value),
+});
+if (!accessToken)
+  return Astro.redirect(`/login?return_to=${encodeURIComponent(pathname)}`);
+const userOctokit = app.getUserOctokit({ token: accessToken.value });
+const { repoOwner, repoName } = getRepoParts(CONTENT_REPO_DETAILS.repoFullname);
+let file;
+try {
+  ({ data: file } = await userOctokit.request(
+    "GET /repos/{owner}/{repo}/contents/{path}",
+    {
+      owner: repoOwner,
+      repo: repoName,
+      path,
+      ref: CONTENT_REPO_DETAILS.repoMainBranchRef,
+    },
+  ));
+} catch (error) {
+  if (
+    error &&
+    typeof error === "object" &&
+    "status" in error &&
+    error.status === 404
+  ) {
+    return new Response("Not found", { status: 404 });
+  }
+  throw error;
+}
+
+if (
+  Array.isArray(file) ||
+  file.type !== "file" ||
+  !("content" in file) ||
+  typeof file.content !== "string"
+) {
+  return new Response("Article content unavailable", { status: 502 });
+}
+const parsed = matter(Buffer.from(file.content, "base64").toString("utf8"));
+if (
+  typeof parsed.data.title !== "string" ||
+  Number.isNaN(new Date(parsed.data.publishedAt).getTime())
+) {
+  return new Response("Article metadata unavailable", { status: 502 });
+}
+const dictionary = (await getCollection("dictionary")).map((word) => ({
+  title: word.data.title,
+  slug: buildWordSlug(word.id),
+}));
+
+const initialArticle = {
+  ...parsed.data,
+  title: parsed.data.title,
+  slug,
+  content: parsed.content,
+  publishedAt: new Date(parsed.data.publishedAt).toISOString().slice(0, 10),
+};
+---
+
+<BaseLayout
+  pageTitle={`Edit ${initialArticle.title}`}
+  class="flex min-h-screen w-full flex-col"
+>
+  <Navbar
+    returnNav={{
+      label: "Back to article",
+      location: `/articles/${encodeURIComponent(initialArticle.slug)}`,
+    }}
+  >
+    <div class="ml-auto flex space-x-3">
+      <TogglePreview client:load />
+      <ArticleEditorActions client:load>
+        <span class="flex items-center gap-2">
+          <span>Submit</span>
+          <svg viewBox="0 0 24 24" fill="currentColor" class="size-5">
+            <path
+              fill-rule="evenodd"
+              d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25Zm4.28 10.28a.75.75 0 0 0 0-1.06l-3-3a.75.75 0 1 0-1.06 1.06l1.72 1.72H8.25a.75.75 0 0 0 0 1.5h5.69l-1.72 1.72a.75.75 0 1 0 1.06 1.06l3-3Z"
+              clip-rule="evenodd"
+            >
+            </path>
+          </svg>
+        </span>
+      </ArticleEditorActions>
+    </div>
+  </Navbar>
+  <main class="flex min-h-0 grow px-3 pb-20 md:px-6 lg:pb-6">
+    <ArticleEditor
+      action="edit"
+      authorLogin={userData.login}
+      initialArticle={initialArticle}
+      metadata={{ path, sha: file.sha }}
+      dictionary={JSON.stringify(dictionary)}
+      client:load
+    />
+  </main>
+</BaseLayout>

@@ -48,6 +48,7 @@
     "@astrojs/partytown": "^2.1.9",
     "@astrojs/react": "^7.1.8",
     "@astrojs/vercel": "^11.0.21",
+    "@aws-sdk/client-s3": "^3.1189.0",
     "@fontsource/ibm-plex-mono": "^5.0.12",
     "@fontsource/inter": "^5.0.17",
     "@langchain/classic": "^1.0.61",
@@ -57,6 +58,7 @@
     "@nanostores/react": "^0.7.2",
     "@octokit/auth-oauth-app": "^8.1.0",
     "@octokit/oauth-authorization-url": "^7.1.0",
+    "@resvg/resvg-js": "^2.6.2",
     "ai": "^7.0.170",
     "astro": "^7.4.11",
     "autoprefixer": "^10.6.2",
@@ -69,10 +71,10 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-markdown": "^9.0.1",
-    "@resvg/resvg-js": "^2.6.2",
+    "remark-breaks": "^4.0.0",
     "satori": "^0.33.5",
     "satori-html": "^0.3.2",
-    "remark-breaks": "^4.0.0"
+    "sharp": "^0.35.4"
   },
   "devDependencies": {
     "@octokit/request": "^9.2.4",

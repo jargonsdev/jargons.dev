@@ -19,19 +19,15 @@ vi.mock("../../../src/lib/branch.js", () => ({
 }));
 
 vi.mock("../../../src/lib/word-editor.js", () => ({
+  submitWord: vi.fn(),
   updateExistingWord: vi.fn(),
   writeNewWord: vi.fn(),
-}));
-
-vi.mock("../../../src/lib/submit-word.js", () => ({
-  submitWord: vi.fn(),
 }));
 
 import app from "../../../src/lib/octokit/app.js";
 import { createBranch } from "../../../src/lib/branch.js";
 import { forkRepository, getForkStatus } from "../../../src/lib/fork.js";
-import { submitWord } from "../../../src/lib/submit-word.js";
-import { writeNewWord } from "../../../src/lib/word-editor.js";
+import { submitWord, writeNewWord } from "../../../src/lib/word-editor.js";
 import { POST } from "../../../src/pages/api/dictionary.js";
 
 function createContext() {

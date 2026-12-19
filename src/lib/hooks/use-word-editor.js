@@ -1,5 +1,5 @@
 import { useStore } from "@nanostores/react";
-import { $wordEditor } from "../stores/dictionary.js";
+import { $wordEditor } from "../stores/editor.js";
 
 /**
  * Custom hook serves as wrapper around `wordEditor` map store

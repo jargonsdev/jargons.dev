@@ -10,7 +10,6 @@ import RecentSearches from "../components/islands/recent-searches.jsx";
 import JargonsdevHoliday26Logo from "../components/jargonsdev-holiday-26-logo.astro";
 
 const { isAuthed, authedData, getAuthUrl } = await doAuth(Astro);
-if (Astro.url.searchParams.get("code")) return Astro.redirect("/");
 
 const dictionary = await getCollection("dictionary");
 const articles = await getCollection("articles");

@@ -6,6 +6,7 @@ import BaseLayout from "./base.astro";
 import { getCollection } from "astro:content";
 import Navbar from "../components/navbar.astro";
 import Search from "../components/islands/search.jsx";
+import ProfileServer from "../components/profile-server.astro";
 import ArticleIcon from "../components/articles-icon.astro";
 import {
   buildWordSlug,
@@ -48,12 +49,19 @@ const editUrl = `/editor/word/edit/${slug}`;
 >
   <div class="main-wrapper">
     <Navbar>
-      <div class="ml-auto">
+      <div class="ml-auto flex items-center gap-2">
         <Search
           triggerSize="sm"
           content={{ dictionary, articles }}
           client:load
         />
+        <ProfileServer server:defer path={Astro.url.pathname}>
+          <span
+            slot="fallback"
+            class="block size-8 md:size-11 rounded-full bg-gray-100 animate-pulse"
+          >
+          </span>
+        </ProfileServer>
       </div>
     </Navbar>
 

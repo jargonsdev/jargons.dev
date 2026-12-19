@@ -4,6 +4,7 @@ import { ALPHABETS } from "../../../../constants.js";
 import BaseLayout from "../../../layouts/base.astro";
 import Navbar from "../../../components/navbar.astro";
 import Search from "../../../components/islands/search";
+import ProfileServer from "../../../components/profile-server.astro";
 import ContributionCTA from "../../../components/contribution-cta.astro";
 import { buildWordPathname, buildWordSlug } from "../../../lib/utils/index.js";
 
@@ -32,8 +33,18 @@ export async function getStaticPaths({ paginate }) {
   class="min-h-screen flex flex-col"
 >
   <Navbar>
-    <div class="ml-auto">
+    <div class="ml-auto flex items-center gap-2">
       <Search triggerSize="sm" content={{ dictionary, articles }} client:load />
+      <ProfileServer
+        server:defer
+        path={`/browse/${params.alpha}/${page.currentPage}`}
+      >
+        <span
+          slot="fallback"
+          class="block size-8 md:size-11 rounded-full bg-gray-100 animate-pulse"
+        >
+        </span>
+      </ProfileServer>
     </div>
   </Navbar>
 

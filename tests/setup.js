@@ -7,6 +7,7 @@ import { beforeAll, afterAll, afterEach } from "vitest";
 process.env.CRYPTO_SECRET_KEY = "test-secret-key-for-testing-only-32-chars";
 process.env.PUBLIC_CONTENT_REPO = "jargonsdev/content";
 process.env.PUBLIC_CONTENT_REPO_BRANCH_REF = "refs/heads/main";
+process.env.PUBLIC_PROJECT_REPO = "jargonsdev/jargons.dev";
 
 // Setup MSW server for API mocking
 export const server = setupServer(...githubHandlers);

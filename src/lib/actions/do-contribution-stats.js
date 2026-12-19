@@ -26,10 +26,15 @@ export default async function doContributionStats(astroGlobal) {
   const { data: me } = await userOctokit.request("GET /user");
   const viewerLogin = me?.login;
 
-  const repositories = new Map([
-    [LEGACY_CONTRIBUTION_REPO, "refs/heads/main"],
-    [CONTENT_REPO_DETAILS.repoFullname, CONTENT_REPO_DETAILS.repoMainBranchRef],
-  ]);
+  const repositories = new Map(
+    [
+      [LEGACY_CONTRIBUTION_REPO, "refs/heads/main"],
+      [
+        CONTENT_REPO_DETAILS.repoFullname,
+        CONTENT_REPO_DETAILS.repoMainBranchRef,
+      ],
+    ].filter(([repoFullname]) => Boolean(repoFullname)),
+  );
   const newLabels = [LABELS.NEW_WORD, LABELS.NEW_ARTICLE];
   const editLabels = [LABELS.EDIT_WORD, LABELS.EDIT_ARTICLE];
   const labelQuery = (labels) =>

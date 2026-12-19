@@ -147,7 +147,7 @@ export function getStartPage(registerUrl, manifestJson) {
       <li class="active" data-step="1">
         <h2>Start by Registering your GitHub App</h2>
         <p>Click the button below to submit your app manifest to GitHub and start the registration process.</p>
-        <p>You will be directed to the GitHub </p>
+        <p>You will be directed to GitHub to approve the app manifest.</p>
         <form action="${registerUrl}" method="post">
           <input type="hidden" name="manifest" id="manifest">
           <button type="submit" class="setup-btn">Start now</button>
@@ -178,43 +178,46 @@ export function getNextStepPage(appCredentials) {
   <p class="text-center">Welcome to the jargons.dev Local development setup guide</p>
     <ol class="steps">
       <li class="done" data-step="✔">
-        <h2>GitHub App Registered Sucessfully</h2>
+        <h2>GitHub App Registered Successfully</h2>
         <div style="margin-top: 10px; display: flex; align-items: center;">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="height: 1.5rem; width: auto;">
-                <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" clip-rule="evenodd" />
+              <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" clip-rule="evenodd" />
             </svg>
             <span>GitHub App \`${appCredentials.name}\` created</span>
         </div>
         <div style="margin-top: 10px; display: flex; align-items: center;">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="height: 1.5rem; width: auto;">
-                <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" clip-rule="evenodd" />
+              <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" clip-rule="evenodd" />
             </svg>
             <span> <code>.env</code> file created</span>
         </div>
         <div style="margin-top: 10px; display: flex; align-items: center;">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="height: 1.5rem; width: auto;">
-                <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" clip-rule="evenodd" />
+              <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" clip-rule="evenodd" />
             </svg>
             <span>GitHub App details added to <code>.env</code> file</span>
         </div>
       </li>
       <li class="active" data-step="2">
-        <h2>Create Your Test Repository</h2>
-        <p>Create a new github repository with name "jargons.dev-test"</p>
-        <a href="https://github.com/new?name=jargons.dev-test" target="_blank" class="setup-btn">Create Test Repo</a>
+        <h2>Fork the Content Repository</h2>
+        <p>Fork <code>jargonsdev/content</code> to use your own dictionary and article collection locally.</p>
+        <a href="https://github.com/jargonsdev/content/fork" target="_blank" class="setup-btn">Fork jargonsdev/content</a>
       </li>
       <li class="active" data-step="3">
         <h2>Update Your <code>.env</code> File</h2>
         <p>
-          Copy and paste the repo name in full as value to the <code>PUBLIC_PROJECT_REPO</code> in the <code>.env</code> file created in step 1 <br>
+          Set <code>PUBLIC_CONTENT_REPO</code> to your content fork and keep <code>PUBLIC_CONTENT_REPO_BRANCH_REF</code> pointed at the branch you want to read and contribute to.
         </p>
-        <small>Example (assuming you chose the suggested name, your <code>.env</code> file should have the line below)</small>
-        <pre>PUBLIC_PROJECT_REPO="${appCredentials.owner.login}/jargons.dev-test"</pre>
+        <small>Example:</small>
+        <pre>
+          PUBLIC_CONTENT_REPO="${appCredentials.owner.login}/content"
+          PUBLIC_CONTENT_REPO_BRANCH_REF="refs/heads/main"
+        </pre>
       </li>
       <li class="active" data-step="4">
         <h2>Install the GitHub App</h2>
         <p>
-          Follow the link provided after registration to install the app on your test repository.
+          Install the GitHub App on your content fork so the editor can create pull requests and label them.
         </p>
         <a href="${appCredentials.html_url}" target="_blank" class="setup-btn">Install \`${appCredentials.name}\` GitHub App</a>
       </li>

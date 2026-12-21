@@ -125,5 +125,32 @@ if (now - cache.timestamp > CACHE_TTL || cache.count === 0) {
 
     <!-- Recent Word Look Up -->
     <RecentSearches client:load />
+
+    <!-- Contribute Section -->
+    <div class="ml-2 mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+      <span class="text-gray-600">
+        Help us grow our community learning resources.
+      </span>
+      <a
+        href="/editor"
+        class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 no-underline hover:bg-black hover:text-white transition-colors"
+      >
+        Contribute
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          class="size-4"
+          aria-hidden="true"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z"
+            clip-rule="evenodd"
+          >
+          </path>
+        </svg>
+      </a>
+    </div>
   </main>
 </BaseLayout>

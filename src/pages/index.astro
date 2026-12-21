@@ -87,12 +87,15 @@ if (now - cache.timestamp > CACHE_TTL || cache.count === 0) {
       isAuthed={isAuthed}
       userData={authedData}
       authUrl={getAuthUrl({ path: "/" })}
+      compact={false}
       client:load
     />
   </nav>
 
   <main class="w-full flex flex-col grow max-w-screen-lg p-5 mx-auto">
-    <div class="flex min-h-[clamp(18rem,55dvh,28rem)] flex-col justify-end">
+    <div
+      class="flex min-h-[clamp(18rem,25dvh,28rem)] md:min-h-[clamp(18rem,50dvh,28rem)] flex-col justify-end"
+    >
       <!-- Title -->
       <div class="mb-4 md:mb-6">
         <JargonsdevHoliday26Logo

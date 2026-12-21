@@ -7,11 +7,11 @@ const { returnNav = { label: "Back", location: "../" } } = Astro.props;
 <nav
   class="@container sticky top-0 z-40 bg-white flex items-center px-5 md:px-6 py-2"
 >
-  <div class="flex-none flex items-center space-x-4 md:space-x-6">
+  <div class="flex-none flex items-center space-x-2 md:space-x-6">
     <a
       href={returnNav.location}
       data-word-editor-back={returnNav.confirmDiscard ? "" : undefined}
-      class="flex-none flex items-center w-6 h-6 justify-center bg-none hover:bg-black text-black hover:text-white rounded-full border border-black/60 transition-color ease-in-out duration-400"
+      class="flex-none flex items-center size-5 sm:size-6 justify-center bg-none hover:bg-black text-black hover:text-white rounded-full border border-black/60 transition-color ease-in-out duration-400"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -19,7 +19,7 @@ const { returnNav = { label: "Back", location: "../" } } = Astro.props;
         viewBox="0 0 24 24"
         stroke-width="3"
         stroke="currentColor"
-        class="w-4 h-4 mx-auto @md:mx-0"
+        class="size-3 md:size-4 mx-auto @md:mx-0"
       >
         <path
           stroke-linecap="round"

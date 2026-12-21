@@ -175,9 +175,9 @@ function SearchTrigger({ size = "md" }) {
   return (
     <div
       onClick={() => $isSearchOpen.set(!isSearchOpen)}
-      className="relative flex items-center justify-between mt-2 border pl-3 p-1 md:pl-5 md:pr-2 md:py-2 space-x-3 border-gray-400 rounded-xl hover:shadow cursor-text"
+      className="relative flex items-center justify-between mt-2 border pl-3 p-1 md:pl-5 md:pr-2 md:py-2 border-gray-400 rounded-xl hover:shadow cursor-text"
     >
-      <div className="flex items-center text-gray-400 space-x-3">
+      <div className="flex items-center text-gray-400 space-x-3 overflow-hidden">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           fill="none"

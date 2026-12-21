@@ -7,9 +7,14 @@ import { useState } from "react";
 
 /**
  * Profile Menu Island
- * @param {{ isAuthed: boolean, userData: Record<string, any> | null, authUrl: string }} props
+ * @param {{ isAuthed: boolean, userData: Record<string, any> | null, authUrl: string, compact?: boolean }} props
  */
-export default function Profile({ isAuthed, userData, authUrl }) {
+export default function Profile({
+  isAuthed,
+  userData,
+  authUrl,
+  compact = true,
+}) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isAuthLoading, setIsAuthLoading] = useState(false);
 
@@ -26,7 +31,7 @@ export default function Profile({ isAuthed, userData, authUrl }) {
         ) : (
           <span className="flex items-center">
             <svg
-              className="size-4 md:size-5 mr-2"
+              className={`${compact ? "hidden sm:block" : "block"} size-4 md:size-5 mr-2`}
               aria-hidden="true"
               xmlns="http://www.w3.org/2000/svg"
               fill="currentColor"
@@ -38,7 +43,21 @@ export default function Profile({ isAuthed, userData, authUrl }) {
                 clipRule="evenodd"
               ></path>
             </svg>{" "}
-            Connect
+            <span className={`${compact ? "hidden sm:block" : "block"}`}>
+              Connect
+            </span>
+            <svg
+              className={`size-5 ${compact ? "block sm:hidden" : "hidden"}`}
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="m10 17 5-5-5-5" />
+              <path d="M15 12H3" />
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+            </svg>
           </span>
         )}
       </a>

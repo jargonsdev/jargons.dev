@@ -8,7 +8,11 @@
 
 ## About
 
-<tt>jargons.dev</tt> is an open source developer literacy and education platform. It helps people understand software development, engineering, and technology through community-created learning resources, including a dictionary of technical terms and educational articles.
+<tt>jargons.dev</tt> is an open source, community-driven developer literacy and education platform. It helps people understand software development, engineering, and technology through community-created learning resources, including a dictionary of technical terms and educational articles.
+
+### Roadmap
+
+Explore upcoming features, ideas, and project priorities in the [jargons.dev roadmap](https://github.com/jargonsdev/roadmap).
 
 ## Tech Stack and Architecture
 
